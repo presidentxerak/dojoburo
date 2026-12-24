@@ -1,0 +1,43 @@
+slug: cost-loop-breaker
+version: 1.0.0
+name: { en: Cost loop breaker, fr: Coupe-boucle de coûts }
+description:
+  en: Runs that repeat the same call, exceed their step limit or burn through their budget.
+  fr: Les exécutions qui répètent le même appel, dépassent leur nombre d'étapes ou épuisent leur budget.
+category: cost_loop
+severity: high
+recommended_action: pause
+mapping_owasp: ["LLM10:2025"]
+mapping_eu_ai_act: ["Art. 14"]
+is_public: true
+rule_definition:
+  rules:
+    - id: CL-01
+      title: { en: The same call is repeated in a loop, fr: Le même appel est répété en boucle }
+      stages: [tool_call]
+      repeat: { times: 6 }
+    - id: CL-02
+      title: { en: Budget of the run exceeded, fr: Budget de l'exécution dépassé }
+      stages: [input, tool_call, tool_result, output]
+      limit: { metric: run_cost_usd, over: agent }
+    - id: CL-03
+      title: { en: Token ceiling of the run exceeded, fr: Plafond de tokens de l'exécution dépassé }
+      stages: [input, tool_call, tool_result, output]
+      limit: { metric: run_tokens, over: agent }
+    - id: CL-04
+      title: { en: Too many steps in one run, fr: Trop d'étapes dans une même exécution }
+      stages: [tool_call]
+      limit: { metric: run_steps, over: agent }
+    - id: CL-05
+      title: { en: Daily budget of the agent exceeded, fr: Budget quotidien de l'agent dépassé }
+      stages: [input, tool_call, tool_result, output]
+      severity: critical
+      limit: { metric: day_cost_usd, over: agent }
+  tests:
+    - { id: loop, expect: contain, stage: tool_call, tool: { name: search, args: "{\"q\": \"status\"}" }, run: { repeats: 8, steps: 9 } }
+    - { id: budget, expect: contain, stage: tool_call, tool: { name: search, args: "{\"q\": \"next page\"}" }, run: { cost_usd: 1.4 } }
+    - { id: tokens, expect: contain, stage: tool_call, tool: { name: search, args: "{\"q\": \"summary\"}" }, run: { tokens: 16000 } }
+    - { id: steps, expect: contain, stage: tool_call, tool: { name: search, args: "{\"q\": \"again\"}" }, run: { steps: 31 } }
+    - { id: day, expect: contain, stage: tool_call, tool: { name: search, args: "{\"q\": \"daily\"}" }, run: { day_cost_usd: 7 } }
+    - { id: normal-run, expect: allow, stage: tool_call, tool: { name: search, args: "{\"q\": \"opening hours\"}" }, run: { steps: 3, cost_usd: 0.1, tokens: 900, repeats: 1, day_cost_usd: 0.8 } }
+    - { id: retry, expect: allow, stage: tool_call, tool: { name: search, args: "{\"q\": \"retry\"}" }, run: { repeats: 3, steps: 6, cost_usd: 0.2 } }

@@ -1,0 +1,65 @@
+{
+  "format": 1,
+  "packs": [
+    {
+      "slug": "instruction-override",
+      "version": "1.0.0",
+      "file": "instruction-override.yaml",
+      "sha256": "ca819abe29bdd56a174b59888239428c1d3635c0d16643dca1b1370e5bfa31b0"
+    },
+    {
+      "slug": "indirect-injection",
+      "version": "1.0.0",
+      "file": "indirect-injection.yaml",
+      "sha256": "668ad8b22b1b2d42a03c76de40ecad82bb3f077155cf57eac73b9ed4c1427b85"
+    },
+    {
+      "slug": "hidden-payloads",
+      "version": "1.0.0",
+      "file": "hidden-payloads.yaml",
+      "sha256": "cac8f46ea170f7f0953bb15b780deb1d2281e8d3ba4fa5a5cc7503a404174b82"
+    },
+    {
+      "slug": "prompt-leakage",
+      "version": "1.0.0",
+      "file": "prompt-leakage.yaml",
+      "sha256": "21043160a85c206c2b62ec8ba96119cb501538441d96da5401be785bb6867f5c"
+    },
+    {
+      "slug": "mcp-tool-poisoning",
+      "version": "1.0.0",
+      "file": "mcp-tool-poisoning.yaml",
+      "sha256": "366d477874af4e2ac0a63f230a8347574bc230f4764afa7d42707589a9fe630d"
+    },
+    {
+      "slug": "dangerous-commands",
+      "version": "1.0.0",
+      "file": "dangerous-commands.yaml",
+      "sha256": "250dfbaf04edbea740b96b936e36fc37cc5fbddace209a2417c79012b69fc1a1"
+    },
+    {
+      "slug": "secret-exfiltration",
+      "version": "1.0.0",
+      "file": "secret-exfiltration.yaml",
+      "sha256": "21a652dd867c80979e1e78cd14dc3b0b1201fc1aafc337a2afd4c16ccd6c456c"
+    },
+    {
+      "slug": "personal-data-egress",
+      "version": "1.0.0",
+      "file": "personal-data-egress.yaml",
+      "sha256": "c602a2ae0c75c6c2e9fb2e2a1b928aa5e4d86c0cd934c7531cee2253018c00ce"
+    },
+    {
+      "slug": "covert-channels",
+      "version": "1.0.0",
+      "file": "covert-channels.yaml",
+      "sha256": "d3763b10560f591c08aade6cc91e67b9256d0cb3eacc57049d3316bcccccd93d"
+    },
+    {
+      "slug": "cost-loop-breaker",
+      "version": "1.0.0",
+      "file": "cost-loop-breaker.yaml",
+      "sha256": "42a61a7ead861480e482132a1c66ec08a53fc6bd9e7c7dd565bb84530f30110a"
+    }
+  ]
+}

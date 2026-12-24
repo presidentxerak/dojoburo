@@ -1,42 +1,44 @@
-# DojoBuro · règles de travail
+# Dojoburo · règles de travail
+
+Dojoburo est un pare-feu pour agents IA : Threat Packs, Dojo (red team), Runtime Guard, coûts, coupe-circuit. L'architecture est dans `README.md`, la sécurité dans `SECURITY.md`.
 
 ## Le cycle de travail (demandé : aller vite, sans tâches longues en parallèle)
 
-1. Modifier, puis vérifier vite : `npx tsc -b --noEmit` et seulement les gardes qui concernent les fichiers touchés (`node scripts/<garde>.mjs`, quelques secondes).
+1. Modifier, puis vérifier vite : `npm run typecheck`, `npm run lint` et les tests concernés (`npx vitest run tests/<fichier>`).
 2. Committer et pousser sur la branche de travail.
-3. Avant de fusionner : `npm test` (les gardes, environ 45 s), puis `npm run build` (la compilation, environ 1 min).
-4. Dès que les deux sont verts : fusionner la branche sur `main` avec `--no-ff` et pousser. Vercel met en production depuis `main`.
+3. Avant de fusionner : `npm test`, `npm run test:db` si le schéma change, puis `npm run build`.
+4. Dès que tout est vert : fusionner la branche sur `main` avec `--no-ff` et pousser. Vercel met en production depuis `main`.
 
 À ne pas faire sans demande explicite :
-- `npm run verify` (le portail complet : 48 suites, navigateur piloté, dizaines de minutes). Uniquement si on le demande, et une seule fois.
-- Des agents en arrière-plan pour des tâches moyennes. Réservé aux gros volumes vraiment indépendants, et en prévenant avant.
-- Des compilations répétées pour des captures : une seule série de captures à la fin, sur les écrans modifiés.
+- Des agents en arrière-plan pour des tâches moyennes.
+- Des compilations répétées pour des captures : une seule série à la fin, sur les écrans modifiés.
 
+`npm run test:e2e` et `npm run audit:ui` (environ une minute chacun) : quand un parcours ou un écran change.
 Prévenir avant de lancer quoi que ce soit qui dure plus de 5 minutes.
-
-## Commandes
-
-- `npm test` : toutes les gardes (contenu, textes, i18n, tarifs, jeu...) et la vérification des types.
-- `npm run build` : la compilation seule (c'est ce que Vercel exécute).
-- `npm run verify` : le portail complet, sur demande uniquement.
 
 ## Règles de contenu
 
-- Français : vouvoiement, registre académique et pédagogique. Jargon IA anglophone gardé tel quel (token, prompt, agent, workflow...).
-- Aucun emoji, aucun tiret cadratin ni demi-cadratin comme ponctuation, aucun caractère pictographique (utiliser les icônes SVG).
-- Ne jamais inventer de témoignages, chiffres ou références.
+- Français : vouvoiement. Jargon IA anglophone gardé tel quel (token, prompt, agent, workflow...).
+- Textes très courts. L'interface parle simplement et ne se décrit pas.
+- Aucun emoji, aucun tiret cadratin ni demi-cadratin comme ponctuation (seule exception : le sous-titre anglais, voulu tel quel), icônes Lucide.
+- Ne jamais inventer de témoignages, chiffres, clients ou références. Le score publié sur l'accueil est calculé à la compilation.
 - Une garde dont la prémisse a changé est réparée pour affirmer la nouvelle règle (avec la demande citée en commentaire), jamais supprimée.
 
 ## Langues
 
-- L'app est en français et en anglais, écrits côte à côte dans le code (`B(en, fr)`, `src/i18n/dict.ts`). Les autres langues passent par la traduction automatique du navigateur (voir `docs/I18N.md`) : ne rien ajouter qui la bloque.
-- Tout nouveau cours ou texte d'interface est écrit dans les deux langues.
-- Exception : l'école (`/ecole`, collège et lycée) est en français uniquement (demandé : « fais juste la version française ») : leçons, plans et interface. Garde : `node scripts/test-school.mjs`.
+Anglais à la racine, français sous `/fr`, écrits côte à côte : `t('English', 'Français')` ou `{ en, fr }`. Tout nouveau texte est écrit dans les deux langues.
 
 ## Charte
 
-- Violet sombre par défaut (#0a0514), affichage clair au choix (Profil > Paramètres > Affichage, `html[data-look="light"]`, règles dans `src/styles/look-light.css`).
-- Police Outfit. Boutons violets (#7c3aed) avec une légère touche skeuomorphe partagée (`--sk-grad`, `--sk-btn`, `--sk-press`), sans bordure.
-- Barre du bas : Dojoburo, Formations, Nouveautés, Communauté, Profil.
-- Dojobot suit l'app : chaque fusion qui change ce qu'un élève voit ajoute une ligne en tête de `src/data/updates.ts` (les formations et les nouveautés sont lues automatiquement).
-- Nouveautés IA : une édition chaque lundi dans `src/data/news/` (voir `docs/NEWS.md`), résumés à nous, source et lien vers l'original toujours présents.
+- Clair, inspiré de Revolut : cartes blanches sans bordure, grande ombre douce, verre léger, ressorts courts. Couleurs et ombres dans `src/app/globals.css`.
+- Outfit : Black pour les grands titres, Regular pour les textes, `num` pour les chiffres.
+- Parallaxe au défilement, toujours coupée par `prefers-reduced-motion`.
+- Les personnages viennent de `art/specs.ts` et ne changent pas (on peut en ajouter). Un nouveau pack reçoit son monstre et son lieu dans `src/game/places.ts`. Leurs postes sont dans `src/content/crew.ts`.
+- Mobile d'abord : rien ne déborde à 360 px, cibles tactiles d'au moins 32 px.
+
+## Sécurité, sans exception
+
+- Aucun secret dans le code. Toute nouvelle variable va dans `.env.example`.
+- Aucune règle de détection dans le code : elle va dans un pack, avec ses tests.
+- Toute nouvelle table a ses règles RLS et un test d'isolation. Toute écriture passe par une action qui vérifie la session et le rôle.
+- Un texte venu d'un agent n'est jamais rendu comme du HTML.

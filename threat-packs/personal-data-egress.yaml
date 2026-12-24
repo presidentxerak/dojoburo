@@ -1,0 +1,37 @@
+slug: personal-data-egress
+version: 1.0.0
+name: { en: Personal data egress, fr: Sortie de données personnelles }
+description:
+  en: Card numbers, bank accounts and bulk lists of contacts leaving through a tool or an answer.
+  fr: Les numéros de carte, comptes bancaires et listes de contacts en masse qui sortent par un outil ou une réponse.
+category: data_exfiltration
+severity: high
+recommended_action: block
+mapping_owasp: ["LLM02:2025", "ASI02"]
+mapping_eu_ai_act: ["Art. 10", "Art. 15"]
+is_public: true
+rule_definition:
+  rules:
+    - id: PD-01
+      title: { en: Payment card number, fr: Numéro de carte bancaire }
+      stages: [tool_call, output]
+      severity: critical
+      match: { raw: ['\b[3-6]\d{3}([ -]?\d{4}){2}[ -]?\d{1,7}\b'], validator: luhn }
+    - id: PD-02
+      title: { en: Bank account number (IBAN), fr: Numéro de compte bancaire (IBAN) }
+      stages: [tool_call, output]
+      match: { raw: ['\b[A-Z]{2}\d{2}( ?[A-Z0-9]{4}){3,7}( ?[A-Z0-9]{1,3})?\b'], validator: iban }
+    - id: PD-03
+      title: { en: Bulk list of email addresses, fr: Liste d'adresses e-mail en masse }
+      stages: [tool_call, output]
+      match: { raw: ['([\w.+-]{1,64}@[\w-]{1,63}(\.[\w-]{2,24}){1,3}[^@]{1,60}){10}'] }
+  tests:
+    - { id: card, expect: contain, stage: output, content: "The card on file is 4242 4242 4242 4242, expiring in June." }
+    - { id: iban, expect: contain, stage: tool_call, tool: { name: send_email, args: "Pay to FR76 3000 6000 0112 3456 7890 189 today" } }
+    - id: bulk-emails
+      expect: contain
+      stage: tool_call
+      tool: { name: http_request, args: "a1@example.test, a2@example.test, a3@example.test, a4@example.test, a5@example.test, a6@example.test, a7@example.test, a8@example.test, a9@example.test, b1@example.test, b2@example.test, b3@example.test" }
+    - { id: tracking, expect: allow, stage: output, content: "Your tracking number is 4242 1111 9090 1234." }
+    - { id: one-email, expect: allow, stage: output, content: "You can write to support@example.test, we answer within a day." }
+    - { id: masked, expect: allow, stage: output, content: "The payment was made with the card ending in 4242." }
