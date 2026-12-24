@@ -118,5 +118,5 @@ function stop(status: number, retry?: number) {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|art/|icons/|sdk/|og/|favicon.svg|favicon-96.png|apple-touch-icon.png|manifest.webmanifest|sw.js|llms.txt).*)'],
+  matcher: ['/((?!_next/static|_next/image|art/|icons/|sdk/|og/|favicon.ico|favicon.svg|favicon-96.png|apple-touch-icon.png|manifest.webmanifest|sw.js|llms.txt).*)'],
 }

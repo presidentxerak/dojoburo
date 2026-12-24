@@ -124,7 +124,7 @@ async function auth(req, url, body, claims) {
   if (m) {
     const { rows: [f] } = await pool.query('select * from auth.mfa_factors where id = $1 and user_id = $2', [m[1], claims.sub]); if (!f) return bad(404, 'mfa_factor_not_found')
     if (m[2] === 'challenge') return { status: 200, body: { id: randomUUID(), type: 'totp', expires_at: Math.floor(Date.now() / 1000) + 300 } }
-    if (m[2] === 'verify') { if (body.code !== totp(f.secret)) return bad(422, 'mfa_verification_failed'); await pool.query("update auth.mfa_factors set status = 'verified' where id = $1", [f.id]); return { status: 200, body: await sessionFor(claims.sub, 'aal2') } }
+    if (m[2] === 'verify') { /* like the real one, one step of 30 s either side */ if (![-30000, 0, 30000].some((d) => body.code === totp(f.secret, Date.now() + d))) return bad(422, 'mfa_verification_failed'); await pool.query("update auth.mfa_factors set status = 'verified' where id = $1", [f.id]); return { status: 200, body: await sessionFor(claims.sub, 'aal2') } }
     await pool.query('delete from auth.mfa_factors where id = $1', [f.id]); return { status: 200, body: { id: f.id } }
   }
   return bad(404, 'not_found')

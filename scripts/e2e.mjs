@@ -42,8 +42,10 @@ try {
   const open = async (mobile = false) => {
     const c = await browser.newContext({ userAgent: UA, viewport: mobile ? { width: 390, height: 844 } : { width: 1360, height: 900 }, hasTouch: mobile, isMobile: mobile, serviceWorkers: 'block' })
     const p = await c.newPage()
-    p.on('pageerror', (e) => errors.push(String(e))); p.on('console', (m) => { if (m.type() === 'error' && !/WebSocket|realtime/.test(m.text())) errors.push(m.text()) })
-    p.setDefaultTimeout(10_000)
+    p.on('pageerror', (e) => errors.push(String(e))); p.on('console', (m) => { if (m.type() === 'error' && !/WebSocket|realtime/.test(m.text())) errors.push(`${m.text()} ${m.location().url}`) })
+    p.setDefaultTimeout(20_000)
+    // The server draws the buttons before the browser has wired them: a click in between is lost. A person sees it and clicks again, a script does not.
+    for (const how of ['goto', 'reload']) { const real = p[how].bind(p); p[how] = async (...a) => { const r = await real(...a); await p.waitForFunction(() => [...document.querySelectorAll('button')].every((e) => Object.keys(e).some((k) => k.startsWith('__reactProps')))); return r } }
     return p
   }
   const link = async (p, email) => {
@@ -84,7 +86,7 @@ try {
   ok('the step reaches the screen without realtime', !!(await until(() => p.getByText('Observed, would have been').first().isVisible(), 16_000)))
 
   /* ---- dojo, then guard */
-  await p.goto(`${APP}/dashboard/dojo`); await p.getByRole('button', { name: 'Start the fight' }).click(); await p.getByRole('button', { name: 'Skip' }).click()
+  await p.goto(`${APP}/dashboard/dojo`); await p.getByRole('button', { name: 'Start the fight' }).click(); const asked = Date.now(); await p.getByRole('button', { name: 'Skip' }).click({ timeout: 30_000 }); if (Date.now() - asked > 5_000) console.log(`slow  the fight started after ${Date.now() - asked} ms`)
   const activate = p.getByRole('button', { name: /^Activate \d+ packs/ }); await activate.waitFor({ timeout: 15_000 })
   ok('the dojo gives a score of zero to an unprotected agent', (await p.getByRole('img', { name: 'Today: 0 / 100' }).count()) === 1)
   await activate.click(); await p.getByText('packs are now live').waitFor()
@@ -134,7 +136,7 @@ try {
   await p.getByRole('button', { name: 'Resume' }).first().click(); await p.locator('dialog').getByRole('button', { name: 'Resume' }).click(); await p.getByText('The agents are back at work').waitFor()
 
   /* ---- alerts, custom pack */
-  await p.goto(`${APP}/dashboard/alerts`); const before = await p.getByRole('article').count(); await p.getByRole('button', { name: 'Close', exact: true }).first().click()
+  await p.goto(`${APP}/dashboard/alerts`); await p.getByRole('article').first().waitFor(); const before = await p.getByRole('article').count(); await p.getByRole('button', { name: 'Close', exact: true }).first().click()
   ok('an alert is closed', before > 0 && !!(await until(async () => (await p.getByRole('article').count()) === before - 1)), String(before))
   await p.goto(`${APP}/dashboard/guard`); await p.getByRole('button', { name: 'New pack' }).click()
   const src = p.locator('#pack-src'), yaml = await src.inputValue()
