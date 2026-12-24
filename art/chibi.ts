@@ -32,8 +32,8 @@ export const VARIANTS: Record<Species, string[]> = {
 export const HAIRS = ['short', 'bob', 'long', 'bun', 'ponytail', 'curly', 'mohawk', 'spiky', 'buzz', 'none'] as const
 export const EYES = ['dot', 'big', 'happy', 'sleepy', 'wink'] as const
 export const MOUTHS = ['smile', 'open', 'flat', 'cat', 'fangs'] as const
-export const OUTFITS = ['tee', 'hoodie', 'suit', 'kimono', 'dress', 'labcoat', 'overalls'] as const
-export const ACCESSORIES = ['none', 'glasses', 'sunglasses', 'headphones', 'cap', 'beanie', 'crown', 'bow', 'flower', 'beret', 'wizard', 'goggles'] as const
+export const OUTFITS = ['tee', 'hoodie', 'suit', 'kimono', 'dress', 'labcoat', 'overalls', 'armor', 'shinobi'] as const
+export const ACCESSORIES = ['none', 'glasses', 'sunglasses', 'headphones', 'cap', 'beanie', 'crown', 'bow', 'flower', 'beret', 'wizard', 'goggles', 'kabuto', 'hood', 'jingasa'] as const
 export const FACIALS = ['none', 'beard', 'mustache'] as const
 export const PRIDES = ['none', 'rainbow', 'trans', 'bi', 'nonbinary', 'lesbian', 'pan', 'ace'] as const
 
@@ -226,6 +226,18 @@ function accessory(g: Grid, a: Accessory, accent: string) {
     g.set(12, 1, '#f7c948'); g.set(14, 2, '#f7c948')
   } else if (a === 'goggles') {
     g.hline(5, 4, 16, '#3f3f46'); g.round(8, 3, 4, 3, '#7dd3fc'); g.round(14, 3, 4, 3, '#7dd3fc')
+  } else if (a === 'kabuto') {
+    const dk = shade(accent, -0.3), gold = '#f7c948'
+    g.hline(8, 0, 10, accent); g.rect(6, 1, 14, 4, accent); g.rect(5, 4, 16, 2, dk); g.set(9, 1, shade(accent, 0.4)); g.set(8, 2, shade(accent, 0.4))
+    for (const x of [10, 13, 16]) g.vline(x, 1, 3, dk)
+    g.rect(2, 5, 4, 3, accent); g.rect(20, 5, 4, 3, accent); g.rect(2, 8, 3, 4, accent); g.rect(21, 8, 3, 4, accent); g.hline(2, 7, 4, dk); g.hline(20, 7, 4, dk); g.hline(2, 10, 3, dk); g.hline(21, 10, 3, dk)
+    g.vline(8, -2, 3, gold); g.set(9, 1, gold); g.vline(17, -2, 3, gold); g.set(16, 1, gold); g.hline(10, 2, 6, gold); g.rect(12, 3, 2, 2, gold)
+  } else if (a === 'hood') {
+    const dk = shade(accent, -0.3)
+    g.hline(7, 2, 12, accent); g.rect(6, 3, 14, 2, accent); g.rect(5, 5, 16, 3, accent); g.rect(5, 12, 16, 3, accent); g.hline(6, 15, 14, accent); g.hline(7, 16, 12, dk); g.vline(5, 8, 4, accent); g.vline(20, 8, 4, dk)
+    g.hline(8, 3, 4, shade(accent, 0.25)); g.rect(9, 5, 8, 2, '#cbd5e1'); g.set(12, 5, '#64748b'); g.set(13, 6, '#64748b'); g.hline(8, 13, 9, shade(accent, 0.15))
+  } else if (a === 'jingasa') {
+    g.hline(11, -1, 4, accent); g.hline(8, 0, 10, accent); g.hline(5, 1, 16, accent); g.hline(3, 2, 20, accent); g.hline(2, 3, 22, shade(accent, -0.25)); g.set(12, 1, '#f7c948'); g.set(13, 1, '#f7c948')
   }
 }
 
@@ -235,18 +247,19 @@ function pridePin(g: Grid, p: Pride) {
   for (let i = 0; i < 6; i++) g.set(9 + (i % 3), 18 + Math.floor(i / 3), px[i])
 }
 
-function outfit(g: Grid, s: ChibiSpec, skin: string) {
+function outfit(g: Grid, s: ChibiSpec, skin: string, limbs = true) {
   const c = s.outfitColor
   const dk = shade(c, -0.22)
   const ac = s.accent
-  const legs = () => { g.rect(9, 24, 3, 4, s.pants); g.rect(14, 24, 3, 4, s.pants); g.rect(8, 28, 4, 1, INK); g.rect(14, 28, 4, 1, INK); g.hline(9, 27, 3, shade(s.pants, -0.2)); g.hline(14, 27, 3, shade(s.pants, -0.2)) }
+  const legs = () => { if (!limbs) return; g.rect(9, 24, 3, 4, s.pants); g.rect(14, 24, 3, 4, s.pants); g.rect(8, 28, 4, 1, INK); g.rect(14, 28, 4, 1, INK); g.hline(9, 27, 3, shade(s.pants, -0.2)); g.hline(14, 27, 3, shade(s.pants, -0.2)) }
   const arms = (sleeveRows: number, color = c) => {
+    if (!limbs) return
     g.rect(6, 18, 2, 5, skin); g.rect(18, 18, 2, 5, skin)
     g.rect(6, 18, 2, sleeveRows, color); g.rect(18, 18, 2, sleeveRows, color)
   }
   if (s.outfit === 'dress') {
     g.rect(8, 17, 10, 5, c); g.rect(7, 22, 12, 2, c); g.rect(6, 24, 14, 2, c); g.hline(6, 25, 14, dk)
-    g.rect(9, 26, 3, 2, skin); g.rect(14, 26, 3, 2, skin); g.rect(8, 28, 4, 1, INK); g.rect(14, 28, 4, 1, INK)
+    if (limbs) { g.rect(9, 26, 3, 2, skin); g.rect(14, 26, 3, 2, skin); g.rect(8, 28, 4, 1, INK); g.rect(14, 28, 4, 1, INK) }
     arms(2)
     g.hline(8, 21, 10, ac)
     return
@@ -272,13 +285,23 @@ function outfit(g: Grid, s: ChibiSpec, skin: string) {
     g.set(10, 17, WHITE); g.set(11, 18, WHITE); g.set(12, 19, WHITE); g.set(15, 17, WHITE); g.set(14, 18, WHITE); g.set(13, 19, WHITE)
     g.hline(8, 21, 10, ac); g.set(15, 22, ac)
   }
+  if (s.outfit === 'armor') {
+    arms(4)
+    for (const y of [18, 20, 22]) { g.hline(8, y, 10, dk); for (let x = 9; x < 18; x += 2) g.set(x, y, ac) }
+    g.rect(11, 17, 4, 2, ac); g.hline(7, 23, 12, ac); g.rect(7, 24, 12, 2, c); g.hline(7, 25, 12, dk); for (const x of [10, 13, 16]) g.vline(x, 24, 2, INK)
+    if (limbs) { g.rect(4, 17, 4, 3, c); g.hline(4, 19, 4, ac); g.rect(18, 17, 4, 3, c); g.hline(18, 19, 4, ac) }
+  }
+  if (s.outfit === 'shinobi') {
+    arms(4); g.set(11, 17, dk); g.set(12, 18, dk); g.set(13, 19, dk); g.set(14, 18, dk); g.set(15, 17, dk)
+    g.hline(8, 21, 10, ac); g.rect(15, 21, 2, 4, ac); g.rect(6, 15, 14, 2, ac); g.hline(7, 16, 12, shade(ac, -0.2))
+  }
   if (s.outfit === 'overalls') {
     arms(2, ac); g.rect(8, 17, 10, 2, ac); g.vline(9, 17, 2, c); g.vline(16, 17, 2, c); g.set(10, 20, '#f7c948'); g.set(15, 20, '#f7c948')
   }
 }
 
 /** LE DESSIN D'UN PERSONNAGE · une grille avec son contour. */
-export function drawChibi(s: ChibiSpec): Grid {
+export function drawChibi(s: ChibiSpec, limbs = true): Grid {
   const g = new Grid(CHIBI_W, CHIBI_H, 0, 2)
   const skin = skinOf(s)
 
@@ -303,7 +326,7 @@ export function drawChibi(s: ChibiSpec): Grid {
     return g
   }
 
-  outfit(g, s, skin)
+  outfit(g, s, skin, limbs)
   pridePin(g, s.pride)
 
   // LA TÊTE

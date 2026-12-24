@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { ArrowRight, Check, CirclePause, Eye, Fingerprint, KeyRound, Radar, ShieldCheck, ShieldX, Timer, type LucideIcon } from 'lucide-react'
+import { ArrowRight, Check, CirclePause, Eye, KeyRound, Radar, ShieldCheck, ShieldX, Timer, type LucideIcon } from 'lucide-react'
 import { CodeBlock } from '@/components/ui/code'
 import { JsonLd } from '@/components/ui/json-ld'
 import { HeroLayer, Parallax, Rise } from '@/components/ui/motion'
@@ -8,12 +8,17 @@ import { Art, Sprite } from '@/components/ui/sprite'
 import { CostChart } from '@/components/site/cost-chart'
 import { PackCard } from '@/components/site/pack-card'
 import { Playground } from '@/components/site/playground'
+import { Compare, Proof } from '@/components/site/proof'
 import { Section } from '@/components/site/section'
+import { Siege } from '@/components/site/siege'
+import { Tour } from '@/components/site/tour'
 import { ACTION } from '@/content/labels'
 import { CREW } from '@/content/crew'
 import { DEMO_AGENTS, DEMO_EVENTS, demoPacks, judge } from '@/content/demo'
+import { tourFacts } from '@/content/tour'
 import { redact } from '@/engine'
-import { BUILTIN, publicPacks, selfScore } from '@/lib/catalog'
+import { bench, WORDS } from '@/lib/bench'
+import { BUILTIN, publicPacks } from '@/lib/catalog'
 import { SITE_URL } from '@/lib/env'
 import { href, pick, tr, type Lang } from '@/lib/i18n'
 import { meta, organization, NAME, SUBTITLE, TAGLINE, url } from '@/lib/seo'
@@ -32,12 +37,7 @@ export default async function Home({ params }: Props) {
   const { lang } = await params
   const t = tr(lang)
   const packs = await publicPacks()
-  const s = selfScore(packs)
-  const loop: { room: string; who: string; title: string; text: string; icon: LucideIcon; note: string }[] = [
-    { room: 'room-test', who: 'rio', title: t('Test', 'Tester'), icon: Radar, text: t('Rio replays real attack patterns against your agent, in clear and in disguise. Nothing is executed: tool calls are only described to the guard.', 'Rio rejoue de vrais schémas d\'attaque contre votre agent, en clair et déguisés. Rien n\'est exécuté : les appels d\'outils sont seulement décrits au garde.'), note: t('You get a robustness score, and the list of what went through.', 'Vous obtenez un score de robustesse, et la liste de ce qui est passé.') },
-    { room: 'room-guard', who: 'rin', title: t('Contain', 'Contenir'), icon: ShieldCheck, text: t('A tested pack goes live in one click. From then on, Rin answers before each action: allowed, blocked, or agent paused.', 'Un pack testé passe en production en un clic. Dès lors, Rin répond avant chaque action : autorisée, bloquée, ou agent mis en pause.'), note: t('An untested pack cannot be enforced. The database refuses it.', 'Un pack non testé ne peut pas être activé. La base de données le refuse.') },
-    { room: 'room-memory', who: 'hana', title: t('Adapt', 'Adapter'), icon: Fingerprint, text: t('Each contained attack leaves a fingerprint. Hana recognises its variants, and the guard tightens by itself while you are under attack.', 'Chaque attaque contenue laisse une empreinte. Hana reconnaît ses variantes, et le garde se durcit de lui-même tant que vous êtes attaqué.'), note: t('New packs arrive without a deployment, first in observation.', 'Les nouveaux packs arrivent sans déploiement, d\'abord en observation.') },
-  ]
+  const cases = [...bench(packs)]
   return (
     <>
       <JsonLd data={{ '@context': 'https://schema.org', '@graph': [organization, { '@type': 'WebSite', '@id': `${SITE_URL}/#website`, url: SITE_URL, name: NAME, inLanguage: ['en', 'fr'], publisher: { '@id': organization['@id'] } }, {
@@ -46,29 +46,26 @@ export default async function Home({ params }: Props) {
       }] }} />
 
       {/* ------------------------------------------------------------ opening */}
-      <div className="relative isolate overflow-hidden bg-gradient-to-b from-[#bfe0ff] via-[#dcedff] to-canvas">
+      <div className="relative isolate flex min-h-[max(100svh,700px)] flex-col overflow-hidden bg-gradient-to-b from-[#bfe0ff] via-[#dcedff] to-canvas">
         <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
           <HeroLayer by={260} className="absolute inset-x-0 top-24 h-64">
             {[[1, 0, 110, 176, -22], [2, 330, 150, 132, -118], [3, 420, 128, 220, -40]].map(([n, top, time, w, delay]) => <div key={n} className="drift absolute left-0" style={{ top, width: w, ['--t' as string]: `${time}s`, animationDelay: `${delay}s` }}><Art name={`cloud-${n}`} w={44} h={18} priority className="h-auto w-full opacity-75" /></div>)}
           </HeroLayer>
         </div>
-        <div className="relative z-10 mx-auto max-w-5xl px-5 pt-32 text-center sm:pt-40">
-          <h1 className="text-[clamp(2.9rem,9.6vw,7.2rem)]">{TAGLINE[lang]}</h1>
-          <p className="mx-auto mt-6 max-w-2xl text-lg text-ink/75 sm:text-xl">{SUBTITLE[lang]}</p>
-          <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <Link href={href(lang, '/login')} className="btn btn-primary">{t('Protect an agent', 'Protéger un agent')}<ArrowRight size={19} className="nudge" /></Link>
-            <Link href={href(lang, '/demo')} className="btn btn-quiet">{t('Open the live demo', 'Ouvrir la démo')}</Link>
+        <div className="relative z-10 mx-auto max-w-7xl px-5 pt-24 text-center sm:pt-32">
+          <h1 className="text-[clamp(2.5rem,6.1vw,5.6rem)]">{TAGLINE[lang]}</h1>
+          <p className="mx-auto mt-4 max-w-2xl text-ink/80 sm:mt-5 sm:text-xl">{SUBTITLE[lang]}</p>
+          <div className="mt-5 flex flex-wrap justify-center gap-2 sm:mt-7 sm:gap-3">
+            <Link href={href(lang, '/login')} className="btn btn-primary max-sm:px-4">{t('Protect an agent', 'Protéger un agent')}<ArrowRight size={19} className="nudge" /></Link>
+            <Link href={href(lang, '/demo')} className="btn btn-quiet max-sm:px-4">{t('Live demo', 'Ouvrir la démo')}</Link>
           </div>
         </div>
-        <div className="relative mt-6 h-[430px] sm:mt-2 sm:h-[560px]" aria-hidden="true">
-          <HeroLayer by={170} className="absolute inset-x-0 bottom-24 h-52 sm:h-72"><div className="pixel h-full bg-[url(/art/hills-far.png)] bg-[length:auto_100%] bg-repeat-x" /></HeroLayer>
-          <HeroLayer by={110} className="absolute inset-x-0 bottom-10 h-44 sm:h-60"><div className="pixel h-full bg-[url(/art/hills-mid.png)] bg-[length:auto_100%] bg-repeat-x" /></HeroLayer>
-          <HeroLayer by={60} className="absolute inset-x-0 bottom-0 flex justify-center"><Art name="dojo" w={160} h={202} priority className="h-[340px] w-auto max-w-none sm:h-[484px]" /></HeroLayer>
-          <div className="absolute inset-x-0 bottom-0 z-10 mx-auto flex max-w-4xl items-end justify-between px-3 pb-8 sm:px-10 sm:pb-14">
-            <span className="flex items-end gap-1 sm:gap-4"><Sprite id="rio" size={58} className="sm:!w-[84px]" /><Sprite id="emi" size={50} className="hidden sm:inline-block sm:!w-[72px]" /></span>
-            <span className="flex items-end gap-1 sm:gap-4"><Sprite id="rin" size={58} className="sm:!w-[84px]" /><Sprite id="hana" size={50} className="hidden sm:inline-block sm:!w-[72px]" /></span>
-          </div>
-          <div className="pixel absolute inset-x-0 bottom-0 h-20 translate-y-3 bg-[url(/art/hills-near.png)] bg-[length:auto_100%] bg-repeat-x sm:h-32 sm:translate-y-4" />
+        <div className="relative mt-3 min-h-[340px] flex-1 sm:min-h-[400px]">
+          <HeroLayer by={170} className="absolute inset-x-0 bottom-32 h-44 sm:bottom-44 sm:h-60"><div className="pixel h-full bg-[url(/art/hills-far.png)] bg-[length:auto_100%] bg-repeat-x" /></HeroLayer>
+          <HeroLayer by={110} className="absolute inset-x-0 bottom-8 h-48 sm:bottom-10 sm:h-72"><div className="pixel h-full bg-[url(/art/hills-mid.png)] bg-[length:auto_100%] bg-repeat-x" /></HeroLayer>
+          <HeroLayer by={60} className="absolute inset-x-0 bottom-12 flex justify-center sm:bottom-20"><Art name="dojo" w={160} h={202} priority className="h-[280px] w-auto max-w-none sm:h-[380px]" /></HeroLayer>
+          <div className="pixel absolute inset-x-0 bottom-0 h-32 translate-y-1 bg-[url(/art/hills-near.png)] bg-[length:auto_100%] bg-repeat-x sm:h-52 sm:translate-y-3" />
+          <Siege lang={lang} />
         </div>
       </div>
 
@@ -88,45 +85,27 @@ export default async function Home({ params }: Props) {
         ))}
       </div>
 
+      {/* --------------------------------------------------------------- tour */}
+      <Section id="tour" wide title={t('How it works, from A to Z.', 'Comment ça marche, de A à Z.')} lead={t('Eight short steps. Touch everything.', 'Huit petites étapes. Touchez à tout.')}>
+        <Tour lang={lang} facts={tourFacts(packs, lang)} />
+      </Section>
+
       {/* --------------------------------------------------------- playground */}
       <Section id="try" title={t('Go on, attack it.', 'Allez-y, attaquez-le.')} lead={t('Every action of an agent is a request. Dojoburo answers it before anything happens.', 'Chaque action d\'un agent est une demande. Dojoburo y répond avant que quoi que ce soit n\'arrive.')}>
         <Playground lang={lang} />
-      </Section>
-
-      {/* --------------------------------------------------------------- loop */}
-      <Section id="loop" wide title={t('Test, contain, adapt. Then again.', 'Tester, contenir, adapter. Et recommencer.')} lead={t('What you prove in the dojo is exactly what protects you in production: same engine, same rules.', 'Ce que vous prouvez dans le dojo est exactement ce qui vous protège en production : même moteur, mêmes règles.')}>
-        <ol className="grid gap-6 lg:grid-cols-3 lg:gap-8">
-          {loop.map((step, i) => (
-            <li key={step.title} className={i === 1 ? 'lg:mt-14' : i === 2 ? 'lg:mt-28' : ''}>
-              <Parallax by={18 + i * 14}>
-                <article className="card card-live overflow-hidden">
-                  <div className="relative" aria-hidden="true"><Art name={step.room} w={160} h={64} className="h-auto w-full" /><Sprite id={step.who} size={64} className="hop !absolute bottom-0 left-[62%]" /></div>
-                  <div className="p-6 sm:p-7">
-                    <h3 className="flex items-center gap-3 text-2xl"><span className="grid size-11 place-items-center rounded-2xl bg-brand-soft text-brand-deep"><step.icon size={22} /></span>{step.title}</h3>
-                    <p className="mt-4 text-soft">{step.text}</p>
-                    <p className="mt-4 rounded-2xl bg-canvas px-4 py-3 font-semibold">{step.note}</p>
-                  </div>
-                </article>
-              </Parallax>
-            </li>
-          ))}
-        </ol>
       </Section>
 
       {/* -------------------------------------------------------------- packs */}
       <Section id="packs" title={t('Protection you can read.', 'Une protection que l\'on peut lire.')} lead={t('A threat pack is a small, versioned file: its rules, its own attacks, and the legitimate cases it must never block. No black box.', 'Un pack de menaces est un petit fichier versionné : ses règles, ses propres attaques, et les cas légitimes qu\'il ne doit jamais bloquer. Aucune boîte noire.')}>
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{packs.slice(0, 6).map((p, i) => <Rise key={p.slug} delay={(i % 3) * 0.06} className="h-full"><PackCard pack={p} lang={lang} /></Rise>)}</div>
         <Rise className="mt-8"><Link href={href(lang, '/threats')} className="btn btn-quiet">{t(`See the ${packs.length} packs`, `Voir les ${packs.length} packs`)}<ArrowRight size={18} className="nudge" /></Link></Rise>
-        <Rise className="mt-14">
-          <div className="card grid gap-6 p-6 sm:grid-cols-[1fr_auto] sm:items-center sm:p-9">
-            <div><h3 className="text-2xl">{t('We publish our own score.', 'Nous publions notre propre score.')}</h3>
-              <p className="mt-2 max-w-xl text-soft">{t('Recomputed at every release on the scenarios of the packs, disguises included. It measures known patterns: no filter stops everything, which is why ceilings and the kill switch exist.', 'Recalculé à chaque version sur les scénarios des packs, déguisements compris. Il mesure des schémas connus : aucun filtre n\'arrête tout, c\'est pourquoi les plafonds et le coupe-circuit existent.')}</p></div>
-            <dl className="flex gap-8 sm:gap-12">
-              <div><dd className="num text-4xl sm:text-5xl">{s.contained}<span className="text-xl text-faint sm:text-2xl"> / {s.attacks}</span></dd><dt className="mt-1 text-sm text-soft">{t('attacks contained', 'attaques contenues')}</dt></div>
-              <div><dd className="num text-4xl sm:text-5xl">{s.falsePositives}<span className="text-xl text-faint sm:text-2xl"> / {s.legitimate}</span></dd><dt className="mt-1 text-sm text-soft">{t('legitimate cases blocked', 'cas légitimes bloqués')}</dt></div>
-            </dl>
-          </div>
-        </Rise>
+      </Section>
+
+      {/* -------------------------------------------------------------- proof */}
+      <Section id="proof" title={t('Do not take our word for it.', 'Ne nous croyez pas sur parole.')} lead={t('The same attacks, the same normal requests, two guards. Choose a disguise and compare.', 'Les mêmes attaques, les mêmes demandes normales, deux gardes. Choisissez un déguisement et comparez.')}>
+        <Proof first={cases} words={WORDS} lang={lang} />
+        <Compare lang={lang} />
+        <p className="mt-5 max-w-3xl text-sm text-faint">{t('Computed again at every release, on known patterns. No filter stops everything, which is why ceilings and the kill switch exist.', 'Recalculé à chaque version, sur des schémas connus. Aucun filtre n\'arrête tout, c\'est pourquoi les plafonds et le coupe-circuit existent.')}</p>
       </Section>
 
       {/* ------------------------------------------------------------- finops */}

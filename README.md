@@ -68,7 +68,7 @@ Le détail et les limites sont dans [SECURITY.md](SECURITY.md).
 
 ## Audit des ressources conservées
 
-Le produit précédent dessinait tout son univers par le code. Ce générateur est conservé dans `art/`, sans changer un pixel des personnages ; `npm run generate` en tire 78 images (89 Ko).
+Le produit précédent dessinait tout son univers par le code. Ce générateur est conservé dans `art/`, sans changer un pixel des personnages ; `npm run generate` en tire 160 images (186 Ko).
 
 ### Les dix personnages qui ont un poste
 
@@ -89,12 +89,27 @@ Le produit précédent dessinait tout son univers par le code. Ce générateur e
 
 Yumi, Akira et Daichi jouent les trois agents de la démo (Concierge, Runner, Ledger). Taro, Mei, Kenji, Aiko, Ren, Kai, Riku, Sena, Nori, Momo, Fumi, Taku, Hoshi, Ken, Iro, Akane, Mika et Kaede sont proposés à la création d'un agent, avec les dix premiers.
 
+### Les quatre combattants, et les dix monstres
+
+Musashi et Tomoe (samouraïs), Kage et Yuki (ninjas) défendent le dojo sur l'accueil et peuvent aussi prêter leur visage à un agent. Chaque pack a son monstre et son lieu (`src/game/places.ts`) ; un nouveau pack doit recevoir les siens, un test le vérifie.
+
+### Les scènes animées
+
+| Fichier | Rôle |
+| --- | --- |
+| `art/fighters.ts`, `art/foes.ts`, `art/places.ts` | Poses, armes, monstres et lieux, dessinés à la compilation |
+| `src/game/stage.ts` | Le moteur : acteurs, coups, étincelles, secousses |
+| `src/game/scenes.ts` | Les chorégraphies : siège de l'accueil, un combat par pack, tutoriel, combat du dojo |
+| `src/game/scene.tsx` | Le composant : chargé à la première scène visible, arrêté hors écran, image fixe si le visiteur demande moins d'animations |
+
+Dans le dojo, les coups viennent du vrai rapport : un nombre vert est une attaque contenue, un nombre rouge une attaque passée.
+
 ### Les décors
 
 | Ressource | Nouveau rôle |
 | --- | --- |
 | Temple en coupe | Le Dojo, sur l'accueil et l'image de partage |
-| Six pagodes de couleur | Une couleur par catégorie de menace |
+| Six pagodes de couleur | La carte du périmètre |
 | Cinq salles | Test, garde, mémoire, laboratoire, code |
 | Collines, nuages, carte du monde | Parallaxe de l'accueil, connexion, pied de page |
 | Logo | Inchangé |

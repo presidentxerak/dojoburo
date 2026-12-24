@@ -33,7 +33,7 @@ Anglais à la racine, français sous `/fr`, écrits côte à côte : `t('English
 - Clair, inspiré de Revolut : cartes blanches sans bordure, grande ombre douce, verre léger, ressorts courts. Couleurs et ombres dans `src/app/globals.css`.
 - Outfit : Black pour les grands titres, Regular pour les textes, `num` pour les chiffres.
 - Parallaxe au défilement, toujours coupée par `prefers-reduced-motion`.
-- Les personnages viennent de `art/specs.ts` et ne changent pas. Leurs postes sont dans `src/content/crew.ts`.
+- Les personnages viennent de `art/specs.ts` et ne changent pas (on peut en ajouter). Un nouveau pack reçoit son monstre et son lieu dans `src/game/places.ts`. Leurs postes sont dans `src/content/crew.ts`.
 - Mobile d'abord : rien ne déborde à 360 px, cibles tactiles d'au moins 32 px.
 
 ## Sécurité, sans exception

@@ -63,7 +63,7 @@
     .card-live:hover .hop { animation: hop .5s steps(4) 1; }
   }
 
-  .glass { background: rgb(255 255 255 / .93); backdrop-filter: blur(18px) saturate(1.6); -webkit-backdrop-filter: blur(18px) saturate(1.6); box-shadow: 0 10px 40px -14px rgb(41 22 98 / .22); }
+  .glass { background: rgb(255 255 255 / .96); -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6); box-shadow: 0 10px 40px -14px rgb(41 22 98 / .22); }
 
   .btn { flex-shrink: 0; position: relative; isolation: isolate; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; gap: .55rem; min-height: 48px; padding: .7rem 1.4rem; border-radius: 999px; font-weight: 700; line-height: 1.1; white-space: nowrap; text-align: center; transition: transform .35s var(--ease-spring), box-shadow .3s ease, background-color .2s ease, color .2s ease; user-select: none; }
   .btn:active:not(:disabled) { transform: scale(.955); transition-duration: .08s; }

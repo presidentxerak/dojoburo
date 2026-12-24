@@ -1,12 +1,14 @@
 'use client'
 import Link from 'next/link'
 import { useDeferredValue, useState } from 'react'
-import { Brain, FilePlus2, Trash2 } from 'lucide-react'
+import { Brain, Eye, FilePlus2, PowerOff, ShieldCheck, Trash2 } from 'lucide-react'
 import { deleteCustomPack, saveCustomPack, setAutoImmunity } from '@/app/actions/workspace'
-import { Art, Sprite } from '@/components/ui/sprite'
-import { ACTION, CATEGORY, POSTURE, SEVERITY } from '@/content/labels'
+import { Sprite } from '@/components/ui/sprite'
+import { ACTION, POSTURE, SEVERITY, SHORT } from '@/content/labels'
 import { postureFrom } from '@/engine/posture'
 import { ACTIONS, type Action, type Mode } from '@/engine/types'
+import { Scene } from '@/game/scene'
+import { PLACE_OF } from '@/game/places'
 import { href } from '@/lib/i18n'
 import { useWorkspace } from '../context'
 import { ago, useNow } from '../format'
@@ -64,8 +66,11 @@ export function Guard() {
           const stale = r?.tested_version && r.tested_version !== p.version
           const set = (m: Mode, action?: Action | null) => w.run(w.actions.setPack(p.slug, m, action), action !== undefined ? t('Response changed.', 'Réponse modifiée.') : m === 'enforce' ? `${b(p.name)} ${t('is live.', 'est actif.')}` : m === 'shadow' ? `${b(p.name)} ${t('only observes.', 'observe seulement.')}` : `${b(p.name)} ${t('is off.', 'est éteint.')}`)
           return (
-            <li key={p.slug}><article className="card flex h-full flex-col p-5 sm:p-6">
-              <div className="flex items-start gap-4"><Art name={`temple-${CATEGORY[p.category].temple}`} w={40} h={44} className={`h-14 w-auto transition-all duration-500 ${mode === 'off' ? 'opacity-40 grayscale' : ''}`} />
+            <li key={p.slug}><article className="card flex h-full flex-col overflow-hidden">
+              <div className="relative"><Scene name={p.slug} place={PLACE_OF(p.slug)} still={mode === 'off'} params={{ fr: lang === 'fr', verdict: b(SHORT[r?.action_override ?? p.recommended_action]) }} className={`h-40 transition-[filter,opacity] duration-500 sm:h-48 ${mode === 'off' ? 'opacity-50 grayscale' : mode === 'shadow' ? 'saturate-[.6]' : ''}`} />
+                <span className={`chip absolute left-3 top-3 shadow-card ${mode === 'enforce' ? 'chip-ok' : mode === 'shadow' ? 'chip-warn' : ''}`}>{mode === 'enforce' ? <ShieldCheck size={14} /> : mode === 'shadow' ? <Eye size={14} /> : <PowerOff size={14} />}{mode === 'enforce' ? t('On guard', 'En garde') : mode === 'shadow' ? t('Observes', 'Observe') : t('Asleep', 'Au repos')}</span></div>
+              <div className="flex flex-1 flex-col p-5 sm:p-6">
+              <div className="flex items-start gap-4">
                 <div className="min-w-0 flex-1"><h2 className="text-xl font-bold leading-tight tracking-tight">{p.is_public ? <Link href={href(lang, `/threats/${p.slug}`)} className="hover:text-brand-deep">{b(p.name)}</Link> : b(p.name)}</h2><p className="mt-1 flex flex-wrap gap-1.5"><span className={`chip ${SEVERITY[p.severity].chip}`}>{b(SEVERITY[p.severity].name)}</span><span className="chip">v{p.version}</span>{p.mapping_owasp.slice(0, 2).map((x) => <span key={x} className="chip hidden sm:inline-flex">{x}</span>)}</p></div>
                 <Switch on={mode === 'enforce'} disabled={!w.canAdmin || (!r?.tested_at && mode !== 'enforce')} onChange={(on) => set(on ? 'enforce' : 'shadow')} label={`${b(p.name)}: ${t('active in production', 'actif en production')}`} /></div>
               <p className="mt-3 text-soft">{b(p.description)}</p>
@@ -75,7 +80,7 @@ export function Guard() {
                 {!p.is_public && w.canAdmin && <button type="button" aria-label={`${t('Delete', 'Supprimer')} ${b(p.name)}`} className="grid size-10 place-items-center rounded-full text-soft hover:bg-risk-soft hover:text-risk" onClick={async () => { if ((await w.run(deleteCustomPack(p.slug), t('Pack deleted.', 'Pack supprimé.'))) !== null) w.reload() }}><Trash2 size={17} /></button>}
               </div>
               <p className="mt-3 text-sm text-faint">{r?.tested_at ? <>{t('Tested', 'Testé')} {ago(r.tested_at, lang, now)}, {t('score', 'score')} <b className="num">{r.tested_score}</b>{stale && <> · <Link href={w.to('dojo')} className="link">{t(`version ${p.version} arrived since, test it again`, `la version ${p.version} est arrivée depuis, testez à nouveau`)}</Link></>}</> : <Link href={w.to('dojo')} className="link">{t('Test it in the dojo to activate it', 'Testez-le dans le dojo pour l\'activer')}</Link>}</p>
-            </article></li>
+            </div></article></li>
           )
         })}
       </ul>

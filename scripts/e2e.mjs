@@ -84,7 +84,7 @@ try {
   ok('the step reaches the screen without realtime', !!(await until(() => p.getByText('Observed, would have been').first().isVisible(), 16_000)))
 
   /* ---- dojo, then guard */
-  await p.goto(`${APP}/dashboard/dojo`); await p.getByRole('button', { name: 'Start the fight' }).click()
+  await p.goto(`${APP}/dashboard/dojo`); await p.getByRole('button', { name: 'Start the fight' }).click(); await p.getByRole('button', { name: 'Skip' }).click()
   const activate = p.getByRole('button', { name: /^Activate \d+ packs/ }); await activate.waitFor({ timeout: 15_000 })
   ok('the dojo gives a score of zero to an unprotected agent', (await p.getByRole('img', { name: 'Today: 0 / 100' }).count()) === 1)
   await activate.click(); await p.getByText('packs are now live').waitFor()

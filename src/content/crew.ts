@@ -22,5 +22,7 @@ export const CREW: Crew[] = [
 export const crew = (id: string) => CREW.find((c) => c.id === id)!
 
 /** Faces offered to the customer's agents. */
-export const FACES = ['yumi', 'akira', 'daichi', 'taro', 'mei', 'kenji', 'aiko', 'ren', 'kai', 'riku', 'sena', 'nori', 'momo', 'fumi', 'taku', 'hoshi', 'ken', 'iro', 'akane', 'mika', 'kaede', 'haru', 'rin', 'tetsu', 'emi', 'rio', 'sora', 'hana', 'ume', 'nao', 'jun'] as const
+export const FACES = ['yumi', 'akira', 'daichi', 'taro', 'mei', 'kenji', 'aiko', 'ren', 'kai', 'riku', 'sena', 'nori', 'momo', 'fumi', 'taku', 'hoshi', 'ken', 'iro', 'akane', 'mika', 'kaede', 'haru', 'rin', 'tetsu', 'emi', 'rio', 'sora', 'hana', 'ume', 'nao', 'jun',
+  // Demandé : « ajouter des agents samouraïs, ninja ».
+  'musashi', 'tomoe', 'kage', 'yuki'] as const
 export const ROBOTS = new Set(['haru', 'rin', 'tetsu'])

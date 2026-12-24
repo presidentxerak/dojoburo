@@ -63,7 +63,7 @@ export interface RedTeamReport {
   contained_enforced: number
   legitimate: number
   false_positives: number
-  by_pack: { pack: string; attacks: number; contained: number; false_positives: number; score: number }[]
+  by_pack: { pack: string; attacks: number; contained: number; /** Contained by the protection of today. Absent from older drills. */ now?: number; false_positives: number; score: number }[]
 }
 
 export interface RedTeamArgs {
@@ -137,7 +137,7 @@ export function report(results: ScenarioResult[]): RedTeamReport {
     by_pack: packs.map((pack) => {
       const list = results.filter((r) => r.pack === pack)
       const a = list.filter((r) => r.expect === 'contain')
-      return { pack, attacks: a.length, contained: a.filter((r) => r.enforced).length, false_positives: list.filter((r) => r.expect === 'allow' && r.enforced).length, score: score(list, 'enforced') }
+      return { pack, attacks: a.length, contained: a.filter((r) => r.enforced).length, now: a.filter((r) => r.now).length, false_positives: list.filter((r) => r.expect === 'allow' && r.enforced).length, score: score(list, 'enforced') }
     }),
   }
 }

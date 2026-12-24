@@ -5,8 +5,9 @@ import { ArrowLeft, ArrowRight, ShieldCheck, ShieldX } from 'lucide-react'
 import { stringify } from 'yaml'
 import { CodeBlock } from '@/components/ui/code'
 import { JsonLd } from '@/components/ui/json-ld'
-import { Art, Sprite } from '@/components/ui/sprite'
-import { ACTION, CATEGORY, SEVERITY, STAGE } from '@/content/labels'
+import { Scene } from '@/game/scene'
+import { PLACE_OF } from '@/game/places'
+import { ACTION, CATEGORY, SEVERITY, SHORT, STAGE } from '@/content/labels'
 import { OWASP, AI_ACT } from '@/content/mappings'
 import { publicPacks } from '@/lib/catalog'
 import { href, pick, tr, type Lang } from '@/lib/i18n'
@@ -35,9 +36,8 @@ export default async function Pack({ params }: Props) {
       <JsonLd data={breadcrumbs(lang, [[t('Threat packs', 'Packs de menaces'), '/threats'], [pick(lang, p.name), `/threats/${slug}`]])} />
       <Link href={href(lang, '/threats')} className="btn btn-ghost btn-sm -ml-3"><ArrowLeft size={18} />{t('All packs', 'Tous les packs')}</Link>
       <header className="card mt-4 overflow-hidden">
-        <div className="relative max-h-56 overflow-hidden" aria-hidden="true"><Art name={c.room} w={160} h={64} className="h-auto w-full" priority /></div>
+        <Scene name={p.slug} place={PLACE_OF(p.slug)} params={{ fr: lang === 'fr', verdict: pick(lang, SHORT[p.recommended_action]) }} className="h-56 sm:h-80" />
         <div className="relative p-6 sm:p-10">
-          <Sprite id={c.crew} size={84} className="!absolute -top-24 right-8 sm:right-14" />
           <div className="flex flex-wrap gap-2"><span className="chip chip-brand">{pick(lang, c.name)}</span><span className={`chip ${SEVERITY[p.severity].chip}`}>{t('Severity: ', 'Gravité : ')}{pick(lang, SEVERITY[p.severity].name).toLowerCase()}</span><span className="chip">v{p.version}</span></div>
           <h1 className="mt-4 text-[clamp(2.2rem,6vw,4rem)]">{pick(lang, p.name)}</h1>
           <p className="mt-4 max-w-2xl text-lg text-soft">{pick(lang, p.description)}</p>

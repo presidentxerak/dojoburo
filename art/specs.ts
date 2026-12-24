@@ -39,5 +39,10 @@ export const SPECS: Record<string, ChibiSpec> = {
   daichi: human({ skin: '#c98d5e', hair: 'short', hairColor: '#1c1917', accessory: 'sunglasses', outfit: 'suit', outfitColor: '#ca8a04', accent: '#1c1917', eyes: 'happy' }),
   mika: human({ skin: '#ffe0c8', hair: 'long', hairColor: '#be185d', accessory: 'flower', outfit: 'dress', outfitColor: '#db2777', accent: '#500724', eyes: 'happy' }),
   kaede: human({ skin: '#c98a5e', hair: 'bob', hairColor: '#1f1235', accessory: 'glasses', outfit: 'suit', outfitColor: '#c026d3', accent: '#4a044e', eyes: 'happy' }),
+  // Les quatre combattants. Demandé : « ajouter des agents samouraïs, ninja, pour donner un peu plus d'action ».
+  musashi: human({ skin: '#e7ad82', hair: 'none', hairColor: '#2b1d16', facial: 'mustache', accessory: 'kabuto', accent: '#c81e3a', outfit: 'armor', outfitColor: '#c81e3a', pants: '#1e1b4b' }),
+  tomoe: human({ skin: '#ffe0c8', hair: 'long', hairColor: '#1f1235', accessory: 'kabuto', accent: '#6d28d9', outfit: 'armor', outfitColor: '#6d28d9', pants: '#312e81', eyes: 'big' }),
+  kage: human({ skin: '#e7ad82', hair: 'none', accessory: 'hood', accent: '#27304a', outfit: 'shinobi', outfitColor: '#27304a', pants: '#1b2238', eyes: 'dot' }),
+  yuki: human({ skin: '#ffe0c8', hair: 'none', accessory: 'hood', accent: '#e8ecf8', outfit: 'shinobi', outfitColor: '#dfe5f5', pants: '#aab4cf', eyes: 'big' }),
   rio: { ...base, species: 'monster', variant: 'horns', skin: '#9b6bff', outfit: 'suit', outfitColor: '#d946ef', accent: '#1e1b4b', accessory: 'glasses' },
 }

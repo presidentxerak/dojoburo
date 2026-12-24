@@ -7,18 +7,30 @@ import { toPng } from '../art/png'
 import { drawFloor } from '../art/floors'
 import { drawRoof, drawFloorStrip, drawBase } from '../art/facade'
 import { drawCloud } from '../art/sky'
+import { drawSheet, drawWeapons } from '../art/fighters'
+import { drawFoe, drawFoeSheet } from '../art/foes'
+import { drawPlace } from '../art/places'
+import { FOES, PLACES, WEAPONS, WEAPON_CELL } from '../src/game/poses'
 import { drawTempleIcon, drawWorld } from '../art/world'
 
 const out = 'public/art'
 rmSync(out, { recursive: true, force: true })
-mkdirSync(`${out}/crew`, { recursive: true })
+for (const d of ['crew', 'arm', 'fight', 'foe', 'place']) mkdirSync(`${out}/${d}`, { recursive: true })
 let bytes = 0, files = 0
 const save = (name: string, g: Grid) => { const b = toPng(g); bytes += b.length; files++; writeFileSync(`${out}/${name}.png`, b) }
 
 for (const [id, spec] of Object.entries(SPECS)) {
   save(`crew/${id}`, drawChibi(spec))
+  save(`fight/${id}`, drawSheet(spec))
   if (spec.species !== 'robot') save(`crew/${id}-blink`, drawChibi({ ...spec, eyes: 'sleepy' }))
 }
+
+// The fights: one monster per pack, the weapons, the places.
+const arms = drawWeapons()
+save('fight/weapons', arms)
+WEAPONS.forEach((n, row) => { const one = new Grid(40, 40); for (let j = 0; j < 40; j++) for (let i = 0; i < 40; i++) one.set(i, j, arms.rawAt(14 * WEAPON_CELL + i + (n === 'spear' ? 20 : n === 'staff' ? 16 : 26), row * WEAPON_CELL + j + (n === 'spear' ? 12 : n === 'staff' ? 16 : 6))); save(`arm/${n}`, one) })
+for (const f of FOES) { save(`foe/${f}`, drawFoeSheet(f)); save(`foe/${f}-one`, drawFoe(f, 0)) }
+for (const p of PLACES) save(`place/${p}`, drawPlace(p))
 
 const TINTS = { violet: '#7c3aed', rose: '#e11d48', amber: '#d97706', sky: '#0284c7', green: '#059669', slate: '#475569' }
 Object.entries(TINTS).forEach(([k, c], i) => save(`temple-${k}`, drawTempleIcon(c, i, false)))
