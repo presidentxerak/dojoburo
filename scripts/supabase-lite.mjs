@@ -19,7 +19,7 @@ if (process.argv.includes('--keys')) { console.log(JSON.stringify({ ANON, SERVIC
 
 const refresh = new Map(), codes = new Map()
 /** The "mailbox": the last link sent to each address, read by the test. */
-const mail = new Map()
+const mail = new Map(), refuse = new Set()
 const totp = (secret, t = Date.now()) => { const c = Buffer.alloc(8); c.writeBigUInt64BE(BigInt(Math.floor(t / 30000))); const h = createHmac('sha1', Buffer.from(secret, 'utf8')).update(c).digest(); const o = h[19] & 15; return String((h.readUInt32BE(o) & 0x7fffffff) % 1e6).padStart(6, '0') }
 
 async function userOf(id) {
@@ -105,6 +105,11 @@ async function auth(req, url, body, claims) {
   const bad = (status, code, msg = code) => ({ status, body: { code: status, error_code: code, msg } })
   const upsert = async (email) => (await pool.query('insert into auth.users (email) values ($1) on conflict (email) do update set email = excluded.email returning id', [email])).rows[0].id
   if (path === '/otp') { const code = randomUUID(); codes.set(code, { id: await upsert(body.email), challenge: body.code_challenge }); mail.set(body.email, `${url.searchParams.get('redirect_to')}&code=${code}`); return { status: 200, body: {} } }
+  if (path === '/authorize') { // The provider's own page is skipped: it says yes, or no.
+    const p = url.searchParams.get('provider'), back = url.searchParams.get('redirect_to')
+    if (refuse.delete(p)) return { status: 302, body: null, headers: { location: `${back}&error=access_denied&error_description=The+user+denied+access` } }
+    const code = randomUUID(); codes.set(code, { id: await upsert(`${p}@example.test`), challenge: url.searchParams.get('code_challenge') }); return { status: 302, body: null, headers: { location: `${back}&code=${code}` } }
+  }
   if (path === '/token') {
     const g = url.searchParams.get('grant_type')
     if (g === 'pkce') { const c = codes.get(body.auth_code); codes.delete(body.auth_code); if (!c || createHash('sha256').update(body.code_verifier).digest('base64url') !== c.challenge) return bad(400, 'bad_code_verifier'); return { status: 200, body: await sessionFor(c.id) } }
@@ -130,6 +135,7 @@ createServer(async (req, res) => {
   const send = (status, body, headers = {}) => { res.writeHead(status, { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'access-control-expose-headers': '*', ...headers }); res.end(status === 204 || req.method === 'HEAD' ? undefined : JSON.stringify(body)) }
   if (req.method === 'OPTIONS') return send(204)
   if (url.pathname === '/test/mail') return send(200, { link: mail.get(url.searchParams.get('to')) ?? null })
+  if (url.pathname === '/test/refuse') { refuse.add(url.searchParams.get('provider')); return send(200, {}) }
   if (url.pathname === '/test/totp') return send(200, { code: totp(url.searchParams.get('secret')) })
   let raw = ''; for await (const c of req) raw += c
   const body = raw ? JSON.parse(raw) : undefined

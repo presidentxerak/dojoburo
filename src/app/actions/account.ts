@@ -2,7 +2,7 @@
 import { cookies, headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
-import { hasSupabase, SITE_URL } from '@/lib/env'
+import { hasSupabase, PROVIDERS, SITE_URL } from '@/lib/env'
 import { href, isLang, type Lang } from '@/lib/i18n'
 import { hashToken } from '@/lib/secrets'
 import { userClient } from '@/lib/supabase/server'
@@ -25,7 +25,10 @@ async function origin() {
   const h = await headers()
   const host = h.get('host') ?? ''
   // Previews and local runs come back to themselves; anything else goes to the canonical address.
-  return /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host) ? `http://${host}` : process.env.VERCEL_ENV === 'preview' && process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : SITE_URL
+  // The proof of the sign-in is a cookie of the page we left: a preview must come back to the very same host.
+  if (/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host)) return `http://${host}`
+  if (process.env.VERCEL_ENV === 'preview' && process.env.VERCEL_URL) return `https://${host === process.env.VERCEL_BRANCH_URL ? host : process.env.VERCEL_URL}`
+  return SITE_URL
 }
 
 export async function sendLink(address: string, l: string, next?: string): Promise<Result> {
@@ -37,6 +40,15 @@ export async function sendLink(address: string, l: string, next?: string): Promi
   // Same answer in every case: the page must not say who has an account.
   if (error) console.error('sendLink', error.status, error.code)
   return error?.status === 429 ? no('rate_limited') : { ok: true, data: undefined }
+}
+/** Google or GitHub: returns the address where the person proves who they are. */
+export async function startOAuth(provider: string, l: string, next?: string): Promise<Result<{ url: string }>> {
+  if (!hasSupabase) return no('not_configured')
+  const p = PROVIDERS.find((x) => x === provider); if (!p) return no('invalid')
+  if (!(await allowed(`oauth:${visitorId(await headers())}`, 20, 600))) return no('rate_limited')
+  const db = await userClient()
+  const { data, error } = await db.auth.signInWithOAuth({ provider: p, options: { skipBrowserRedirect: true, redirectTo: `${await origin()}/auth/callback?lang=${lang(l)}&next=${encodeURIComponent(safePath(next))}`, ...(p === 'google' ? { queryParams: { prompt: 'select_account' } } : {}) } })
+  return error || !data.url ? no('failed') : { ok: true, data: { url: data.url } }
 }
 export async function signIn(address: string, pass: string): Promise<Result<{ mfa: boolean }>> {
   if (!hasSupabase) return no('not_configured')

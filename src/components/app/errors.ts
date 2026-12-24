@@ -26,5 +26,7 @@ export const ERRORS: Record<string, Bi> = {
   invalid_pack: { en: 'This pack is not valid.', fr: 'Ce pack n\'est pas valide.' },
   pack_tests: { en: 'The pack fails its own tests:', fr: 'Le pack échoue à ses propres tests :' },
   version_exists: { en: 'This version already exists. Raise the version number.', fr: 'Cette version existe déjà. Augmentez le numéro de version.' },
+  cancelled: { en: 'Sign-in was cancelled.', fr: 'La connexion a été annulée.' },
+  provider: { en: 'This service did not confirm your address. Try again, or use a link by email.', fr: 'Ce service n\'a pas confirmé votre adresse. Réessayez, ou utilisez un lien par e-mail.' },
   link: { en: 'This link has expired or was already used. Ask for a new one.', fr: 'Ce lien a expiré ou a déjà servi. Demandez-en un nouveau.' },
 }

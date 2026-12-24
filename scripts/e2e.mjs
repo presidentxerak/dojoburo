@@ -20,7 +20,7 @@ const psql = (db, ...a) => execFileSync('psql', [db, '-q', '-v', 'ON_ERROR_STOP=
 psql(`${PGURL}/postgres`, '-c', 'drop database if exists dojoburo_e2e with (force)', '-c', 'create database dojoburo_e2e')
 psql(DB, '-f', 'scripts/db-stub.sql'); psql(DB, '-f', 'supabase/migrations/001_init.sql')
 const keys = JSON.parse(execFileSync('node', ['scripts/supabase-lite.mjs', '--keys']))
-const env = { ...process.env, NEXT_DIST_DIR: '.next-e2e', NEXT_PUBLIC_SITE_URL: APP, NEXT_PUBLIC_SUPABASE_URL: LITE, NEXT_PUBLIC_SUPABASE_ANON_KEY: keys.ANON, SUPABASE_SERVICE_ROLE_KEY: keys.SERVICE, API_KEY_PEPPER: 'pepper-for-tests-pepper-for-tests', VISITOR_SALT: 'salt', CRON_SECRET: CRON, THREAT_FEED_URL: `${LITE}/no-feed`, TEST_DATABASE_URL: DB, NEXT_TELEMETRY_DISABLED: '1' }
+const env = { ...process.env, NEXT_DIST_DIR: '.next-e2e', NEXT_PUBLIC_SITE_URL: APP, NEXT_PUBLIC_SUPABASE_URL: LITE, NEXT_PUBLIC_AUTH_PROVIDERS: 'google,github', NEXT_PUBLIC_SUPABASE_ANON_KEY: keys.ANON, SUPABASE_SERVICE_ROLE_KEY: keys.SERVICE, API_KEY_PEPPER: 'pepper-for-tests-pepper-for-tests', VISITOR_SALT: 'salt', CRON_SECRET: CRON, THREAT_FEED_URL: `${LITE}/no-feed`, TEST_DATABASE_URL: DB, NEXT_TELEMETRY_DISABLED: '1' }
 if (!process.argv.includes('--fast')) execFileSync('npx', ['next', 'build'], { env, stdio: ['ignore', 'ignore', 'inherit'] })
 const children = [spawn('node', ['scripts/supabase-lite.mjs'], { env, stdio: 'inherit' }), spawn('node_modules/.bin/next', ['start', '-p', '4200'], { env, stdio: ['ignore', 'ignore', 'inherit'] })]
 let failed = 0, passed = 0
@@ -153,6 +153,16 @@ try {
   ok('a viewer cannot stop the agents', await b.getByRole('button', { name: 'Stop everything' }).isDisabled())
   await b.goto(`${APP}/dashboard/settings`); await b.getByRole('heading', { name: 'Team' }).waitFor()
   ok('a viewer sees no key and no audit log', (await b.getByRole('heading', { name: 'API keys' }).count()) === 0 && (await b.getByRole('heading', { name: 'Audit log' }).count()) === 0)
+
+  /* ---- Google and GitHub */
+  for (const name of ['Google', 'GitHub']) {
+    const o = await open(name === 'GitHub'), id = name.toLowerCase()
+    await fetch(`${LITE}/test/refuse?provider=${id}`)
+    await o.goto(`${APP}/fr/login`); await o.getByRole('button', { name: `Continuer avec ${name}` }).click(); await o.getByText('La connexion a été annulée.').waitFor()
+    await o.getByRole('button', { name: `Continuer avec ${name}` }).click(); await o.getByRole('heading', { name: 'Bienvenue.' }).waitFor()
+    ok(`${name} opens an account, and a refusal is explained`, o.url().endsWith('/fr/welcome'), o.url())
+    await o.context().close()
+  }
 
   /* ---- second factor */
   await p.goto(`${APP}/dashboard/settings`); await p.getByLabel('Password (optional)').fill('a-long-passphrase-42'); await p.getByRole('button', { name: 'Save' }).click(); await p.getByText('Password saved').waitFor()
