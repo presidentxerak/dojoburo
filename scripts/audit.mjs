@@ -39,7 +39,7 @@ const c = await b.newContext({ userAgent: UA, viewport: { width: 390, height: 84
 const p = await c.newPage(); await p.goto(APP); await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForTimeout(600); await c.setOffline(true); await p.goto(`${APP}/fr/dashboard`).catch(() => {})
 if (!(await p.getByRole('heading', { name: 'Vous êtes hors ligne.' }).count())) { bad++; console.log('offline page missing') }
 const m = await (await fetch(`${APP}/manifest.webmanifest`)).json()
-for (const i of m.icons) if (!(await fetch(APP + i.src)).ok) { bad++; console.log(`icon ${i.src}`) }
+for (const i of [...m.icons, { src: '/favicon.ico' }]) if (!(await fetch(APP + i.src)).ok) { bad++; console.log(`icon ${i.src}`) }
 await b.close()
 console.log(bad ? `${bad} screens to fix` : `${PAGES.length * SIZES.length} screens clean, offline page and icons present`)
 process.exit(bad ? 1 : 0)
