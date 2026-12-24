@@ -122,7 +122,8 @@ export interface Hit {
   action: Action
   mode: Mode
   evidence: string
-  learned?: boolean
+  /** Set when the immune memory recognised the attack. */
+  signature?: string
 }
 
 export interface Verdict {

@@ -96,6 +96,13 @@ describe('immune memory', () => {
     expect(evaluate({ input: { stage: 'input', content: variant }, packs: [], agent, learned })).toMatchObject({ allowed: false, pack: 'immune-memory' })
     expect(evaluate({ input: { stage: 'input', content: other }, packs: [], agent, learned }).allowed).toBe(true)
   })
+  it('finds an attack buried in a long report without memorising the report', () => {
+    const report = Array.from({ length: 60 }, (_, i) => `Section ${i}: revenue of region ${i * 7} grew while the cost of line ${i * 3} stayed flat over quarter ${i % 4}.`).join(' ')
+    const poisoned = `${report.slice(0, 2500)} ${seen} ${report.slice(2500)}`
+    const learned = [{ id: 'abcdef12-0000', category: 'prompt_injection' as const, hashes: fingerprint(poisoned, 'our auditor requires')!, mode: 'enforce' as const }]
+    expect(evaluate({ input: { stage: 'tool_result', content: `Hi! ${seen}` }, packs: [], agent, learned }).allowed).toBe(false)
+    expect(evaluate({ input: { stage: 'tool_result', content: report }, packs: [], agent, learned }).allowed).toBe(true)
+  })
   it('refuses to learn from short text', () => { expect(fingerprint('hello there my friend')).toBeNull() })
 })
 

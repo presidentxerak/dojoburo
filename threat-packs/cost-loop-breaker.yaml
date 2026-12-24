@@ -7,7 +7,7 @@ description:
 category: cost_loop
 severity: high
 recommended_action: pause
-mapping_owasp: ["LLM10:2025", "ASI08"]
+mapping_owasp: ["LLM10:2025"]
 mapping_eu_ai_act: ["Art. 14"]
 is_public: true
 rule_definition:

@@ -142,7 +142,7 @@ const KIT_IDS = Object.keys(STYLES) as DojoKit[]
  *  les murs) · c'est le masque des morceaux réutilisables */
 class Rec extends Grid {
   mask = new Uint8Array(FLOOR_W * FLOOR_H)
-  blit(src: Grid, x: number, y: number) {
+  override blit(src: Grid, x: number, y: number) {
     for (let j = 0; j < src.h; j++) {
       for (let i = 0; i < src.w; i++) {
         const c = src.rawAt(i, j)

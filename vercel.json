@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "buildCommand": "npm run build",
+  "crons": [
+    { "path": "/api/cron/sync-threats", "schedule": "*/30 * * * *" },
+    { "path": "/api/cron/immunity", "schedule": "7 * * * *" }
+  ]
+}

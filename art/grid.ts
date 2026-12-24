@@ -9,10 +9,7 @@
 // autour de tout ce qui est peint : aucun dessin n'a à le tracer lui-même, et
 // tous les personnages et décors ont le même trait.
 //
-// LE RENDU · un SVG dont chaque ligne de pixels de même couleur devient un seul
-// rectangle (quelques centaines d'éléments par personnage, pas des milliers),
-// en `crispEdges` : net à toutes les tailles, sans flou, sans canvas.
-import { memo, useMemo } from 'react'
+// LE RENDU · chaque dessin est converti une fois en petit PNG (voir art/png.ts).
 
 export const OUTLINE = '#1b1530'
 
@@ -99,30 +96,6 @@ export class Grid {
     return out
   }
 }
-
-/** Une grille en SVG · `scale` est la taille d'un pixel à l'écran. */
-export const PixelSvg = memo(function PixelSvg({ grid, scale = 4, className = '', title }: {
-  grid: Grid
-  scale?: number
-  className?: string
-  title?: string
-}) {
-  const rects = useMemo(() => grid.runs(), [grid])
-  return (
-    <svg
-      className={`px ${className}`}
-      width={grid.w * scale}
-      height={grid.h * scale}
-      viewBox={`0 0 ${grid.w} ${grid.h}`}
-      shapeRendering="crispEdges"
-      role={title ? 'img' : undefined}
-      aria-label={title}
-      aria-hidden={title ? undefined : true}
-    >
-      {rects.map(([x, y, w, c], i) => <rect key={i} x={x} y={y} width={w} height={1} fill={c} />)}
-    </svg>
-  )
-})
 
 /** Éclaircir ou assombrir une couleur hexadécimale (ombres, reflets). */
 export function shade(hex: string, amount: number): string {

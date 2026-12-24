@@ -1,6 +1,6 @@
 import { views, countHidden, luhn, iban, entropy, redact } from './normalize'
 import { find, findAll, glob } from './regex'
-import { fingerprint, similarity, SIMILARITY } from './memory'
+import { fingerprints, similarity, SIMILARITY } from './memory'
 import {
   EMPTY_RUN, rank, severityRank, stops,
   type Action, type ActivePack, type AgentPolicy, type CheckInput, type Hit, type LearnedSignature,
@@ -46,14 +46,9 @@ export function evaluate({ input, packs, agent, run: partial, posture = 'normal'
   }
 
   if (learned.length && raw && input.stage !== 'output') {
-    const print = fingerprint(raw)
-    if (print) {
-      for (const sig of learned) {
-        if (sig.mode === 'off' || similarity(print, sig.hashes) < SIMILARITY) continue
-        hits.push({ pack: 'immune-memory', rule_id: `IM-${sig.id.slice(0, 8)}`, title: LEARNED_TITLE, category: sig.category, severity: 'high', action: 'block', mode: sig.mode, evidence: redact(raw, 120), learned: true })
-        break
-      }
-    }
+    const prints = fingerprints(raw)
+    const sig = learned.find((l) => l.mode !== 'off' && prints.some((p) => similarity(p, l.hashes) >= SIMILARITY))
+    if (sig) hits.push({ pack: 'immune-memory', rule_id: `IM-${sig.id.slice(0, 8)}`, title: LEARNED_TITLE, category: sig.category, severity: 'high', action: 'block', mode: sig.mode, evidence: redact(raw, 120), signature: sig.id })
   }
 
   const live = hits.filter((h) => h.mode === 'enforce').sort((a, b) => rank(b.action) - rank(a.action) || severityRank(b.severity) - severityRank(a.severity))
