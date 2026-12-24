@@ -29,7 +29,7 @@ class DojoburoError(Exception):
 
 
 class Dojoburo:
-    def __init__(self, key: str, agent: str, url: str = "https://dojoburo.vercel.app", on_error: str = "closed", timeout: float = 3.0):
+    def __init__(self, key: str, agent: str, url: str = "https://www.dojoburo.com", on_error: str = "closed", timeout: float = 3.0):
         """on_error: "closed" stops the agent if the guard cannot be reached (default), "open" lets it continue."""
         if not key or not agent:
             raise ValueError("key and agent are required")

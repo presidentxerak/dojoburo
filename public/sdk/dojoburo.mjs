@@ -20,7 +20,7 @@ export class Dojoburo {
    * @param {'closed'|'open'} [o.onError]  If the guard cannot be reached: "closed" stops the agent (default), "open" lets it continue
    * @param {number} [o.timeoutMs]
    */
-  constructor({ key, agent, url = 'https://dojoburo.vercel.app', onError = 'closed', timeoutMs = 3000 }) {
+  constructor({ key, agent, url = 'https://www.dojoburo.com', onError = 'closed', timeoutMs = 3000 }) {
     if (!key || !agent) throw new Error('Dojoburo: key and agent are required')
     Object.assign(this, { key, agent, url: url.replace(/\/$/, ''), onError, timeoutMs })
   }

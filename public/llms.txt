@@ -14,7 +14,7 @@ Dojoburo is a web application (PWA) and an HTTP API. It works with any agent tha
 
 A Threat Pack is a versioned YAML file: rules, attacks to contain, legitimate cases to let through, mapping to the OWASP Top 10 for LLM and agentic applications and to the EU AI Act. Categories: prompt_injection, mcp_tool_abuse, data_exfiltration, cost_loop, custom.
 
-- [Catalogue](https://dojoburo.vercel.app/threats): the ten packs, rule by rule
+- [Catalogue](https://www.dojoburo.com/threats): the ten packs, rule by rule
 - [Source files](https://github.com/presidentxerak/dojoburo/tree/main/threat-packs)
 
 ## API
@@ -23,9 +23,9 @@ A Threat Pack is a versioned YAML file: rules, attacks to contain, legitimate ca
 - `POST /api/v1/ingest`: `{ events: [{ agent, run_id, kind, tokens, cost_usd }] }`. Send usage, get the state of each agent.
 - Authentication: `Authorization: Bearer db_live_...`
 
-- [Documentation](https://dojoburo.vercel.app/docs)
-- [JavaScript SDK](https://dojoburo.vercel.app/sdk/dojoburo.mjs)
-- [Python SDK](https://dojoburo.vercel.app/sdk/dojoburo.py)
+- [Documentation](https://www.dojoburo.com/docs)
+- [JavaScript SDK](https://www.dojoburo.com/sdk/dojoburo.mjs)
+- [Python SDK](https://www.dojoburo.com/sdk/dojoburo.py)
 
 ## Limits, stated plainly
 
@@ -33,9 +33,9 @@ The rules measure known patterns. No filter stops everything, which is why Dojob
 
 ## More
 
-- [Live demo](https://dojoburo.vercel.app/demo): fictional data, real engine, runs in the browser
-- [Pricing](https://dojoburo.vercel.app/pricing)
-- [FAQ](https://dojoburo.vercel.app/faq)
-- [About](https://dojoburo.vercel.app/about)
-- [Security](https://dojoburo.vercel.app/security)
-- [Version française](https://dojoburo.vercel.app/fr)
+- [Live demo](https://www.dojoburo.com/demo): fictional data, real engine, runs in the browser
+- [Pricing](https://www.dojoburo.com/pricing)
+- [FAQ](https://www.dojoburo.com/faq)
+- [About](https://www.dojoburo.com/about)
+- [Security](https://www.dojoburo.com/security)
+- [Version française](https://www.dojoburo.com/fr)
