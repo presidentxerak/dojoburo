@@ -137,5 +137,13 @@ describe('helpers', () => {
     expect(() => parsePack({ ...p, extra: 1 })).toThrow()
     expect(() => parsePack({ ...p, rule_definition: { ...p.rule_definition, rules: [{ ...p.rule_definition.rules[0], match: { any: ['(?=x)y'] } }] } })).toThrow()
   })
+  it('does not call the owner\'s own tool list a false alarm', () => {
+    for (const allowed_tools of [['one_tool'], []]) {
+      const r = runRedTeam({ packs, active: all('enforce'), agent: { ...agent, allowed_tools } })
+      expect(r.false_positives).toBe(0); expect(r.score_now).toBe(r.score_enforced)
+    }
+    // Yet the same tool stays refused at runtime.
+    expect(evaluate({ input: { stage: 'tool_call', tool: { name: 'search', args: '' } }, packs: all('enforce'), agent: { ...agent, allowed_tools: ['one_tool'] } }).rule_id).toBe('TP-03')
+  })
   it('keeps scenario identifiers unique', () => { const ids = scenarios(packs).map((s) => s.id); expect(new Set(ids).size).toBe(ids.length) })
 })

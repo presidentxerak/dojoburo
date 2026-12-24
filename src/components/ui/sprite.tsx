@@ -6,7 +6,7 @@ export function Sprite({ id, size = 64, live = true, className = '', alt = '' }:
   let h = 0
   for (const c of face) h = (h * 31 + c.charCodeAt(0)) % 4000
   return (
-    <span className={`sprite ${live ? 'live' : ''} ${className}`} style={{ width: size, ['--d' as string]: `-${h / 1000}s` }}>
+    <span className={`sprite ${live ? 'live' : ''} ${className}`} style={{ width: size, height: Math.round((size * 33) / 26), ['--d' as string]: `-${h / 1000}s` }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img className="pixel" src={`/art/crew/${face}.png`} alt={alt} width={26} height={33} decoding="async" draggable={false} />
       {live && !ROBOTS.has(face) && (

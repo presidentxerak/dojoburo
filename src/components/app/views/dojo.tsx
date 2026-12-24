@@ -41,7 +41,7 @@ export function Dojo() {
   }
   // Tested packs that would have contained something more than today.
   const gain = drill ? drill.by_pack.filter((x) => x.contained > 0 && x.false_positives === 0 && snap.rules.find((r) => r.pack_slug === x.pack)?.mode !== 'enforce') : []
-  const activate = async () => { setBusy(true); let ok = 0; for (const x of gain) { const r = await w.actions.setPack(x.pack, 'enforce'); if (r.ok) ok++; else { await w.run(Promise.resolve(r)); break } } if (ok) w.toast(t(`${ok} packs are now live.`, `${ok} packs sont maintenant actifs.`), 'ok'); setBusy(false) }
+  const activate = async () => { setBusy(true); let ok = 0; for (const x of gain) { const r = await w.actions.setPack(x.pack, 'enforce'); if (r.ok) ok++; else { await w.run(Promise.resolve(r)); break } } if (ok) { w.toast(t(`${ok} packs are now live.`, `${ok} packs sont maintenant actifs.`), 'ok'); const again = await w.actions.runDojo(agent.id, chosen.map((p) => p.slug)); if (again.ok) setDrill(again.data) } setBusy(false) }
   const lessons = drill?.missed.filter((x) => !x.enforced) ?? []
 
   return (
@@ -69,9 +69,9 @@ export function Dojo() {
           <m.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} className="mt-5 grid items-start gap-5 lg:grid-cols-[1fr_1.35fr]">
             <section className="card p-6 sm:p-8" aria-labelledby="score">
               <h2 id="score" className="sr-only">{t('Result', 'Résultat')}</h2>
-              <div className="flex items-center justify-around gap-4 text-center">
+              <div className="flex items-start justify-around gap-3 text-center">
                 <div><Ring score={drill.score_now} size={132} label={t('Today', 'Aujourd\'hui')} /><p className="mt-3 font-semibold">{t('Today', 'Aujourd\'hui')}</p></div>
-                {drill.score_enforced > drill.score_now && <><span className="text-3xl text-faint" aria-hidden="true">→</span><div><Ring score={drill.score_enforced} size={132} label={t('All packs active', 'Tous les packs actifs')} /><p className="mt-3 font-semibold">{t('All packs active', 'Tous les packs actifs')}</p></div></>}
+                {drill.score_enforced > drill.score_now && <><span className="self-center pb-10 text-3xl text-faint" aria-hidden="true">→</span><div><Ring score={drill.score_enforced} size={132} label={t('All packs active', 'Tous les packs actifs')} /><p className="mt-3 font-semibold">{t('All packs active', 'Tous les packs actifs')}</p></div></>}
               </div>
               <p className="mt-6 text-center text-lg"><b className="num">{drill.contained_now}</b> {t('attacks contained out of', 'attaques contenues sur')} <b className="num">{drill.attacks}</b>.</p>
               <p className="mt-1 text-center text-soft">{drill.false_positives ? t(`${drill.false_positives} legitimate cases would be blocked.`, `${drill.false_positives} cas légitimes seraient bloqués.`) : t(`None of the ${drill.legitimate} legitimate cases would be blocked.`, `Aucun des ${drill.legitimate} cas légitimes ne serait bloqué.`)}</p>

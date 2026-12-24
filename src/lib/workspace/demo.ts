@@ -3,7 +3,7 @@
  * on fictional agents, with traffic invented on the spot. Nothing is sent.
  */
 import { DEMO_AGENTS, DEMO_EVENTS, DEMO_MODES, type DemoEvent } from '@/content/demo'
-import { evaluate, fingerprint, postureFrom, redact, runRedTeam, scenarios, similarity, type LearnedSignature, type ThreatPack, type Verdict } from '@/engine'
+import { evaluate, fingerprint, postureFrom, redact, runRedTeamSliced, scenarios, similarity, type LearnedSignature, type ThreatPack, type Verdict } from '@/engine'
 import type { Actions, Agent, AgentInput, Alert, Drill, Memory, Point, Range, Rule, Snapshot, Trace } from './types'
 
 type Listener = () => void
@@ -30,7 +30,7 @@ export class DemoStore {
     this.snap.series = this.fakeSeries(24, now)
     DEMO_EVENTS.forEach((e, i) => this.play(e, now - (DEMO_EVENTS.length - i) * 7 * MIN, true))
     // In the story, someone reviewed the incidents: the agents are back at work.
-    this.snap.agents = this.snap.agents.map((a) => ({ ...a, status: 'active', paused_reason: null, paused_at: null, today: { ...a.today, requests: a.today.requests + 140, tokens: a.today.tokens + 61_000, cost_usd: a.today.cost_usd + 0.19 }, score: this.score(a) , score_at: iso(now - 86_400_000) }))
+    this.snap.agents = this.snap.agents.map((a) => ({ ...a, status: 'active', paused_reason: null, paused_at: null, today: { ...a.today, requests: a.today.requests + 140, tokens: a.today.tokens + 61_000, cost_usd: a.today.cost_usd + 0.19 } }))
     this.stops = []
     this.snap.stopped_recently = 0
   }
@@ -39,7 +39,20 @@ export class DemoStore {
   get = () => this.snap
   private set(patch: Partial<Snapshot>) { this.snap = { ...this.snap, ...patch }; for (const l of this.listeners) l() }
 
-  private start() { if (!this.timer) this.schedule() }
+  private start() { if (!this.timer) this.schedule(); void this.scoreAll() }
+  /** The screen comes first; the scores follow, one agent after the other. */
+  private scored = false
+  private async scoreAll() {
+    if (this.scored) return
+    this.scored = true
+    const args = { packs: this.snap.packs, active: this.active(), learned: this.signatures }
+    for (const { id } of this.snap.agents) {
+      const agent = this.snap.agents.find((a) => a.id === id)
+      if (!agent || agent.score !== null) continue
+      const { score_now } = await runRedTeamSliced({ ...args, agent })
+      this.set({ agents: this.snap.agents.map((a) => (a.id === id && a.score === null ? { ...a, score: score_now, score_at: iso(Date.now() - 86_400_000) } : a)) })
+    }
+  }
   private stop() { if (this.timer) clearTimeout(this.timer); this.timer = null }
   private schedule() { this.timer = setTimeout(() => { if (document.visibilityState === 'visible') this.tick(); this.schedule() }, 2200 + Math.random() * 2600) }
   private tick() {
@@ -59,7 +72,6 @@ export class DemoStore {
   private agent = (slug: string) => this.snap.agents.find((a) => a.slug === slug)!
   private active = () => this.snap.rules.flatMap((r) => { const pack = this.snap.packs.find((p) => p.slug === r.pack_slug); return pack ? [{ pack, mode: r.mode, action_override: r.action_override }] : [] })
   private judge = (e: DemoEvent): Verdict => evaluate({ input: { stage: e.stage, content: e.content, tool: e.tool }, packs: this.active(), agent: this.agent(e.agent), run: e.state, posture: postureFrom(this.snap.stopped_recently), learned: this.signatures })
-  private score(a: Agent) { return runRedTeam({ packs: this.snap.packs, active: this.active(), agent: a, learned: this.signatures }).score_now }
 
   private play(e: DemoEvent, at: number, past = false) {
     const agent = this.agent(e.agent)
@@ -134,7 +146,7 @@ export class DemoStore {
     runDojo: async (agentId, slugs) => {
       const agent = this.snap.agents.find((a) => a.id === agentId)!
       const packs = this.snap.packs.filter((p) => slugs.includes(p.slug))
-      const r = runRedTeam({ packs, active: this.active(), agent, learned: this.signatures })
+      const r = await runRedTeamSliced({ packs, active: this.active(), agent, learned: this.signatures })
       const drill: Drill = {
         id: uid(), agent_id: agentId, pack_slugs: slugs, score_now: r.score_now, score_enforced: r.score_enforced, attacks: r.attacks, contained_now: r.contained_now, contained_enforced: r.contained_enforced, legitimate: r.legitimate, false_positives: r.false_positives, by_pack: r.by_pack, created_at: iso(Date.now()),
         missed: r.results.filter((x) => x.expect === 'contain' && !x.now).slice(0, 40).map((x) => ({ id: x.id, pack: x.pack, disguise: x.disguise, content: x.content, enforced: x.enforced })),

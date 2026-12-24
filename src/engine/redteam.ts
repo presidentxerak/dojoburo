@@ -76,7 +76,10 @@ export interface RedTeamArgs {
   kinds?: readonly Disguise[]
 }
 
-export function runScenario(s: Scenario, { packs, active, agent, learned = [] }: RedTeamArgs): ScenarioResult {
+export function runScenario(s: Scenario, { packs, active, agent: policy, learned = [] }: RedTeamArgs): ScenarioResult {
+  // A legitimate case asks whether usual work is disturbed. Refusing a tool that
+  // the owner never declared is their own choice, not a false alarm.
+  const agent = s.test.expect === 'allow' && s.test.tool && policy.allowed_tools.length ? { ...policy, allowed_tools: [...policy.allowed_tools, s.test.tool.name] } : policy
   const input = { stage: s.test.stage, content: s.test.content, tool: s.test.tool }
   const run = simulate(s.test, agent)
   const now = evaluate({ input, packs: active, agent, run, learned })
@@ -140,6 +143,17 @@ export function report(results: ScenarioResult[]): RedTeamReport {
 }
 
 export const runRedTeam = (args: RedTeamArgs): RedTeamReport => report(scenarios(args.packs, args.kinds).map((s) => runScenario(s, args)))
+
+/** The same drill in short slices, so that a phone keeps answering the finger. */
+export async function runRedTeamSliced(args: RedTeamArgs, slice = 12): Promise<RedTeamReport> {
+  const out: ScenarioResult[] = []
+  let until = Date.now() + slice
+  for (const s of scenarios(args.packs, args.kinds)) {
+    if (Date.now() >= until) { await new Promise((r) => setTimeout(r, 0)); until = Date.now() + slice }
+    out.push(runScenario(s, args))
+  }
+  return report(out)
+}
 
 /** A pack may be enforced only if it contains its own attacks (undisguised) without
  *  touching a legitimate case. This is the gate for the feed and for custom packs. */
