@@ -45,8 +45,7 @@ try {
     p.on('pageerror', (e) => errors.push(String(e))); p.on('console', (m) => { if (m.type() === 'error' && !/WebSocket|realtime/.test(m.text())) errors.push(`${m.text()} ${m.location().url}`) })
     p.setDefaultTimeout(20_000)
     // The server draws the buttons before the browser has wired them: a click in between is lost. A person sees it and clicks again, a script does not.
-    const goto = p.goto.bind(p)
-    p.goto = async (...a) => { const r = await goto(...a); await p.waitForFunction(() => [...document.querySelectorAll('button')].every((e) => Object.keys(e).some((k) => k.startsWith('__reactProps')))); return r }
+    for (const how of ['goto', 'reload']) { const real = p[how].bind(p); p[how] = async (...a) => { const r = await real(...a); await p.waitForFunction(() => [...document.querySelectorAll('button')].every((e) => Object.keys(e).some((k) => k.startsWith('__reactProps')))); return r } }
     return p
   }
   const link = async (p, email) => {
