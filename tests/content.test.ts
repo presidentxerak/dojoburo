@@ -16,7 +16,7 @@ const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true 
 
 describe('what we say is what we do', () => {
   it('announces the limits that the database applies', () => {
-    const sql = readFileSync('supabase/migrations/001_init.sql', 'utf8')
+    const sql = readFileSync('supabase/migrations/002_billing.sql', 'utf8')
     for (const p of PLANS) expect(sql).toMatch(new RegExp(`\\('${p.id}', ${p.agents}, ${p.checks}(::bigint)?, ${p.members}, ${p.retention}, ${p.perMinute}\\)`))
   })
   it('has a drawing for every character', () => {

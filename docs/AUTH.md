@@ -11,7 +11,7 @@ Dojoburo ──> Google ou GitHub ──> https://REF.supabase.co/auth/v1/callba
 ## 1. Supabase
 
 1. Créez un projet : <https://supabase.com/dashboard/new>.
-2. Exécutez `supabase/migrations/001_init.sql` : <https://supabase.com/dashboard/project/_/sql/new>.
+2. Exécutez `supabase/migrations/001_init.sql`, puis `supabase/migrations/002_billing.sql` : <https://supabase.com/dashboard/project/_/sql/new>.
 3. Adresses de retour : <https://supabase.com/dashboard/project/_/auth/url-configuration>
    - *Site URL* : `https://www.dojoburo.com`
    - *Redirect URLs* : `https://www.dojoburo.com/auth/callback**`, et `http://localhost:3000/auth/callback**` pour le développement

@@ -19,12 +19,18 @@ async function as<T = Record<string, unknown>>(who: string | null, sql: string, 
   } catch (e) { await db.query('rollback'); throw e }
 }
 
+const pay = async (status: string, seen: string, sub = 'sub_1', plan = 'solo') => (await as<{ r: string }>(null, "select apply_subscription('cus_ana', $1, $2, $3, 'month', now() + interval '30 days', null, $4) as r", [sub, status, plan, seen]))[0].r
+const planOf = async (ws: string) => (await db.query('select plan from workspaces where id = $1', [ws])).rows[0].plan
+
 beforeAll(async () => {
   await db.connect()
   for (const u of Object.keys(users)) users[u] = (await db.query('insert into auth.users (email) values ($1) returning id', [`${u}@example.test`])).rows[0].id
   wsA = (await as<{ id: string }>('ana', "select create_workspace('Atelier Ana') as id"))[0].id
   wsB = (await as<{ id: string }>('bob', "select create_workspace('Bob and co') as id"))[0].id
   agentA = (await as<{ id: string }>('ana', "insert into agents (workspace_id, slug, name) values ($1, 'first', 'First') returning id", [wsA]))[0].id
+  // Ana pays for five agents and two members; Bob stays on the free plan.
+  await as(null, "select link_customer($1, 'cus_ana')", [wsA])
+  await pay('active', '2026-01-01')
   await as('ana', "insert into api_keys (workspace_id, name, prefix, key_hash) values ($1, 'main', 'db_live_ab12', $2)", [wsA, HASH])
   await db.query("insert into workspace_members (workspace_id, user_id, email, role) values ($1, $2, 'vic@example.test', 'viewer')", [wsA, users.vic])
 })
@@ -37,7 +43,7 @@ describe('row level security', () => {
   })
   it('shows anonymous visitors the public packs and nothing else', async () => {
     expect((await as(null, 'select slug from threat_packs', [], { role: 'anon' })).length).toBe(10)
-    for (const t of ['workspaces', 'workspace_members', 'agents', 'api_keys', 'agent_runs', 'alerts', 'redteam_runs', 'learned_signatures', 'audit_log', 'workspace_threat_rules', 'metrics', 'agent_daily', 'workspace_invites']) {
+    for (const t of ['workspaces', 'workspace_members', 'agents', 'api_keys', 'agent_runs', 'alerts', 'redteam_runs', 'learned_signatures', 'audit_log', 'workspace_threat_rules', 'metrics', 'agent_daily', 'workspace_invites', 'billing']) {
       await expect(as(null, `select * from ${t}`, [], { role: 'anon' }), t).rejects.toThrow(/permission denied/)
     }
   })
@@ -143,7 +149,44 @@ describe('the guard', () => {
   })
   it('enforces the plan even when two requests race', async () => {
     await as('ana', "insert into agents (workspace_id, slug, name) values ($1, 'second', 'Second'), ($1, 'third', 'Third')", [wsA])
-    await expect(as('ana', "insert into agents (workspace_id, slug, name) values ($1, 'fourth', 'Fourth')", [wsA])).rejects.toThrow(/plan_limit_agents/)
+    await as('ana', "insert into agents (workspace_id, slug, name) values ($1, 'fourth', 'Fourth'), ($1, 'fifth', 'Fifth')", [wsA])
+    await expect(as('ana', "insert into agents (workspace_id, slug, name) values ($1, 'sixth', 'Sixth')", [wsA])).rejects.toThrow(/plan_limit_agents/)
+    await as('bob', "insert into agents (workspace_id, slug, name) values ($1, 'one', 'One')", [wsB])
+    await expect(as('bob', "insert into agents (workspace_id, slug, name) values ($1, 'two', 'Two')", [wsB])).rejects.toThrow(/plan_limit_agents/)
+    await db.query('delete from agents where workspace_id = $1', [wsB])
+  })
+})
+
+describe('billing', () => {
+  it('shows an admin the state of the plan, and never the identifiers of Stripe', async () => {
+    expect(await as('ana', 'select status, plan, every from billing')).toEqual([{ status: 'active', plan: 'solo', every: 'month' }])
+    await expect(as('ana', 'select customer_id from billing')).rejects.toThrow(/permission denied/)
+    for (const who of ['bob', 'eve', 'vic']) expect(await as(who, 'select status from billing'), who).toEqual([])
+  })
+  it('is written by the server alone', async () => {
+    await expect(as('ana', "update billing set plan = 'enterprise'")).rejects.toThrow(/permission denied/)
+    await expect(as('bob', "insert into billing (workspace_id, customer_id) values ($1, 'cus_bob')", [wsB])).rejects.toThrow(/permission denied/)
+    await expect(as('bob', "select link_customer($1, 'cus_bob')", [wsB])).rejects.toThrow(/permission denied/)
+    await expect(as('ana', "select apply_subscription('cus_ana', 'sub_1', 'active', 'enterprise', 'year', now(), null, now())")).rejects.toThrow(/permission denied/)
+  })
+  it('keeps one customer per workspace', async () => {
+    expect((await as<{ c: string }>(null, "select link_customer($1, 'cus_other') as c", [wsA]))[0].c).toBe('cus_ana')
+  })
+  it('follows the latest state, whatever the order of arrival', async () => {
+    expect(await pay('active', '2026-01-03', 'sub_1', 'business')).toBe('applied')
+    expect(await pay('canceled', '2026-01-02')).toBe('older')
+    expect(await planOf(wsA)).toBe('business')
+    expect(await pay('past_due', '2026-01-04', 'sub_1', 'business')).toBe('applied')
+    expect(await planOf(wsA)).toBe('business')
+    expect(await pay('canceled', '2026-01-05', 'sub_0')).toBe('other')
+    expect(await planOf(wsA)).toBe('business')
+    expect(await pay('canceled', '2026-01-06', 'sub_1', 'business')).toBe('applied')
+    expect(await planOf(wsA)).toBe('community')
+    expect(await pay('active', '2026-01-07', 'sub_2')).toBe('applied')
+    expect(await planOf(wsA)).toBe('solo')
+  })
+  it('does not erase a workspace that still pays', async () => {
+    await expect(as('ana', 'select delete_workspace($1)', [wsA])).rejects.toThrow(/subscription_active/)
   })
 })
 
@@ -153,7 +196,7 @@ describe('members', () => {
     await expect(as('bob', "select accept_invite('tok')")).rejects.toThrow(/invalid_invite/)
     await db.query("delete from workspace_members where user_id = $1", [users.vic])
     await as('eve', "select accept_invite('tok')")
-    expect((await as('eve', 'select id from agents')).length).toBe(3)
+    expect((await as('eve', 'select id from agents')).length).toBe(5)
     await expect(as('eve', "select accept_invite('tok')")).rejects.toThrow(/invalid_invite/)
     // A member pulls the kill switch, but does not rename the workspace.
     expect((await as('eve', 'update workspaces set kill_switch = true where id = $1 returning kill_switch_at', [wsA])).length).toBe(1)
@@ -170,6 +213,8 @@ describe('members', () => {
     expect(await as('eve', 'select id from audit_log')).toEqual([])
   })
   it('deletes a workspace and everything in it', async () => {
+    // The subscription ends first: a workspace that still pays is not erased (see billing).
+    expect(await pay('canceled', '2026-02-01', 'sub_2')).toBe('applied')
     await as('ana', 'select delete_workspace($1)', [wsA])
     expect((await db.query('select count(*)::int as n from agent_runs where workspace_id = $1', [wsA])).rows[0].n).toBe(0)
   })

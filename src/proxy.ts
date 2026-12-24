@@ -87,7 +87,7 @@ export async function proxy(req: NextRequest, event: NextFetchEvent) {
     })
     const { data } = await db.auth.getUser()
     if (!data.user && PRIVATE.test(path)) {
-      const url = req.nextUrl.clone(); url.pathname = `${french ? '/fr' : ''}/login`; url.search = `?next=${encodeURIComponent(path)}`
+      const url = req.nextUrl.clone(); url.pathname = `${french ? '/fr' : ''}/login`; url.search = `?next=${encodeURIComponent(path + req.nextUrl.search)}`
       return NextResponse.redirect(url, 307)
     }
   }
