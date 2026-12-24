@@ -89,7 +89,7 @@ export function Count({ value, format }: { value: number; format: (n: number) =>
   return <><m.span aria-hidden="true">{text}</m.span><span className="sr-only">{format(value)}</span></>
 }
 
-export const scoreTone = (n: number | null) => (n === null ? '#a49cbb' : n >= 85 ? '#0b9a68' : n >= 60 ? '#d97706' : '#e11d48')
+export const scoreTone = (n: number | null) => (n === null ? '#6a6380' : n >= 85 ? '#0b9a68' : n >= 60 ? '#d97706' : '#e11d48')
 export function Ring({ score, size = 120, label }: { score: number | null; size?: number; label: string }) {
   const r = 44, c = 2 * Math.PI * r
   const color = scoreTone(score)
