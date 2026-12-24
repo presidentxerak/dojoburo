@@ -13,6 +13,7 @@ const headers = [
 
 const config: NextConfig = {
   poweredByHeader: false,
+  distDir: process.env.NEXT_DIST_DIR || '.next',
   reactStrictMode: true,
   productionBrowserSourceMaps: false,
   experimental: { optimizePackageImports: ['lucide-react', 'recharts', 'framer-motion'], serverActions: { bodySizeLimit: '256kb' } },

@@ -148,7 +148,7 @@ export default async function Home({ params }: Props) {
 
       {/* --------------------------------------------------------------- crew */}
       <Section id="crew" wide title={t('Meet the dojo.', 'Voici le dojo.')} lead={t('Ten characters, ten posts. You will meet them again in the dashboard, where each one speaks about their subject.', 'Dix personnages, dix postes. Vous les retrouverez dans le tableau de bord, où chacun parle de son sujet.')}>
-        <ul className="no-bar -mx-5 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-10 pt-2 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0 lg:grid-cols-5">
+        <ul tabIndex={0} aria-label={t('The ten characters', 'Les dix personnages')} className="no-bar -mx-5 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-10 pt-2 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0 lg:grid-cols-5">
           {CREW.map((c) => (
             <li key={c.id} className="w-[74vw] max-w-72 shrink-0 snap-center md:w-auto md:max-w-none">
               <article className="card card-live flex h-full flex-col p-6"><Sprite id={c.id} size={78} className="hop" /><h3 className="mt-4 text-xl">{c.name}</h3><p className="font-semibold text-brand-deep">{pick(lang, c.role)}</p><p className="mt-2 text-soft">{pick(lang, c.line)}</p></article>

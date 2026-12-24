@@ -14,8 +14,8 @@ export default function TrafficChart({ data, range, lang, metric }: { data: Poin
       <AreaChart data={data} margin={{ top: 8, right: 6, left: 0, bottom: 0 }} accessibilityLayer>
         <defs>{series.map(([k, , c]) => <linearGradient key={k} id={`g-${k}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={c} stopOpacity={0.3} /><stop offset="1" stopColor={c} stopOpacity={0} /></linearGradient>)}</defs>
         <CartesianGrid vertical={false} stroke="#edeaf6" />
-        <XAxis dataKey="bucket" tickFormatter={tick} tickLine={false} axisLine={false} minTickGap={44} tick={{ fill: '#766f8c', fontSize: 12 }} dy={6} />
-        <YAxis width={metric === 'cost' ? 58 : 40} tickLine={false} axisLine={false} tickFormatter={f} tick={{ fill: '#766f8c', fontSize: 12 }} allowDecimals={metric === 'cost'} />
+        <XAxis dataKey="bucket" tickFormatter={tick} tickLine={false} axisLine={false} minTickGap={44} tick={{ fill: '#6a6380', fontSize: 12 }} dy={6} />
+        <YAxis width={metric === 'cost' ? 58 : 40} tickLine={false} axisLine={false} tickFormatter={f} tick={{ fill: '#6a6380', fontSize: 12 }} allowDecimals={metric === 'cost'} />
         <Tooltip cursor={{ stroke: '#c4b5fd', strokeWidth: 2 }} content={({ active, payload, label }) => active && payload?.length ? (
           <div className="glass rounded-2xl px-4 py-3 text-sm"><p className="font-semibold text-soft">{new Date(String(label)).toLocaleString(locale(lang), { weekday: 'short', hour: '2-digit', minute: '2-digit' })}</p>{payload.map((p) => <p key={String(p.dataKey)} className="mt-1 flex items-center gap-2"><span className="size-2.5 rounded-full" style={{ background: p.color }} />{p.name}<b className="num ml-auto pl-4">{f(Number(p.value))}</b></p>)}</div>
         ) : null} />

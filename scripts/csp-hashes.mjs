@@ -8,7 +8,7 @@ import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-const root = '.next/server/app'
+const root = `${process.env.NEXT_DIST_DIR || '.next'}/server/app`
 let pages = 0, hashes = 0
 function walk(dir) {
   for (const name of readdirSync(dir)) {

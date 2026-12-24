@@ -46,7 +46,11 @@ self.addEventListener('fetch', (event) => {
       const hit = await cache.match(request)
       if (hit) return hit
       const res = await fetch(request)
-      if (res.ok) event.waitUntil(cache.put(request, res.clone()))
+      if (res.ok) {
+        const copy = res.clone()
+        // Old versions leave the cache: the oldest files go first.
+        event.waitUntil((async () => { await cache.put(request, copy); const old = (await cache.keys()).filter((r) => r.url.includes('/_next/static/')); for (const r of old.slice(0, Math.max(0, old.length - 150))) await cache.delete(r) })())
+      }
       return res
     })())
     return

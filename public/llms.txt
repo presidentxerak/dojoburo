@@ -1,0 +1,40 @@
+# Dojoburo
+
+> Firewall for the agentic era. Open, modular security packs that test, contain and adapt AI agents. Dojoburo answers before each action of an agent: allowed, blocked or paused.
+
+Dojoburo is a web application (PWA) and an HTTP API. It works with any agent that can send an HTTP request, whatever the model or the framework. The interface exists in English and French.
+
+## How it works
+
+1. Test: the Dojo replays the attacks of the Threat Packs against the policy of an agent, in clear and in disguise (base64, homoglyphs, invisible characters, spaced letters). Nothing is executed. The result is a robustness score from 0 to 100.
+2. Contain: a tested pack is activated in one click in the Runtime Guard. A pack that was not tested cannot be enforced.
+3. Adapt: contained attacks leave a fingerprint, so that variants are recognised. New packs arrive from the public feed without a deployment, first in observation.
+
+## Threat Packs
+
+A Threat Pack is a versioned YAML file: rules, attacks to contain, legitimate cases to let through, mapping to the OWASP Top 10 for LLM and agentic applications and to the EU AI Act. Categories: prompt_injection, mcp_tool_abuse, data_exfiltration, cost_loop, custom.
+
+- [Catalogue](https://dojoburo.vercel.app/threats): the ten packs, rule by rule
+- [Source files](https://github.com/presidentxerak/dojoburo/tree/main/threat-packs)
+
+## API
+
+- `POST /api/v1/check`: `{ agent, run_id, stage: "input" | "tool_call" | "tool_result" | "output", content | tool: { name, args } }` returns `{ allowed, reason, rule_id, action }`. Call it before each action.
+- `POST /api/v1/ingest`: `{ events: [{ agent, run_id, kind, tokens, cost_usd }] }`. Send usage, get the state of each agent.
+- Authentication: `Authorization: Bearer db_live_...`
+
+- [Documentation](https://dojoburo.vercel.app/docs)
+- [JavaScript SDK](https://dojoburo.vercel.app/sdk/dojoburo.mjs)
+- [Python SDK](https://dojoburo.vercel.app/sdk/dojoburo.py)
+
+## Limits, stated plainly
+
+The rules measure known patterns. No filter stops everything, which is why Dojoburo adds cost, token and step ceilings, a list of allowed tools, and a kill switch.
+
+## More
+
+- [Live demo](https://dojoburo.vercel.app/demo): fictional data, real engine, runs in the browser
+- [Pricing](https://dojoburo.vercel.app/pricing)
+- [FAQ](https://dojoburo.vercel.app/faq)
+- [Security](https://dojoburo.vercel.app/security)
+- [Version française](https://dojoburo.vercel.app/fr)

@@ -21,3 +21,9 @@ jobs:
       - run: npm run check
       - run: npm run test:db
       - run: npm run build
+      - name: Every screen, on three sizes
+        env: { CHROMIUM: /usr/bin/google-chrome }
+        run: npm start & sleep 4 && npm run audit:ui
+      - name: Full journey
+        env: { CHROMIUM: /usr/bin/google-chrome, PGPASSWORD: postgres }
+        run: npm run test:e2e

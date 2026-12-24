@@ -7,6 +7,9 @@ import { checkSchema, toEvent } from '@/lib/guard'
 import { evaluate } from '@/engine'
 import { canonicalJson } from '@/lib/canonical'
 
+const dnsAnswer = vi.hoisted(() => ({ list: [] as { address: string; family: number }[] }))
+vi.mock('node:dns', async (original) => { const real = await original<typeof import('node:dns')>(); const lookup = (_h: string, _o: unknown, cb: (e: null, l: unknown) => void) => cb(null, dnsAnswer.list); return { ...real, default: { ...real, lookup }, lookup } })
+
 describe('api keys', () => {
   it('are random, recognisable and stored as a keyed digest', () => {
     const a = newApiKey(); const b = newApiKey()
@@ -27,11 +30,10 @@ describe('webhooks', () => {
     expect(webhookProblem('https://hooks.example.com/kill?x=1')).toBeNull()
   })
   it('refuse a public name that resolves to a private address', async () => {
-    const dns = await import('node:dns')
-    const spy = vi.spyOn(dns.default, 'lookup')
-    // localtest.me style names: simulated through the hosts file entry of this machine.
-    expect((await postJson('https://ip6-localhost.localdomain/', '{}', {}, 1500)).ok).toBe(false)
-    spy.mockRestore()
+    dnsAnswer.list = [{ address: '93.184.216.34', family: 4 }, { address: '10.0.0.5', family: 4 }]
+    expect(await postJson('https://rebind.example.com/', '{}', {}, 1500)).toEqual({ ok: false, status: 0, error: 'private_address' })
+    dnsAnswer.list = [{ address: '::ffff:169.254.169.254', family: 6 }]
+    expect((await postJson('https://rebind.example.com/', '{}', {}, 1500)).error).toBe('private_address')
   })
 })
 describe('visitors', () => {

@@ -9,7 +9,7 @@
   --font-mono: ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace;
   --color-ink: #1a1330;
   --color-soft: #5d5575;
-  --color-faint: #766f8c;
+  --color-faint: #6a6380;
   --color-canvas: #f5f4fb;
   --color-sunken: #eceaf6;
   --color-surface: #ffffff;
@@ -20,7 +20,7 @@
   --color-ok-soft: #dcf5ea;
   --color-warn: #a85a04;
   --color-warn-soft: #fdf0d9;
-  --color-risk: #d11a45;
+  --color-risk: #c2143c;
   --color-risk-soft: #fde6ec;
   --color-sky: #cfe9ff;
   --shadow-card: 0 1px 2px rgb(41 22 98 / .03), 0 12px 28px -8px rgb(41 22 98 / .07), 0 40px 90px -30px rgb(41 22 98 / .20);
