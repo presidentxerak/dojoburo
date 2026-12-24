@@ -15,14 +15,14 @@ export function PriceCards({ lang, open, contact }: { lang: Lang; open: boolean;
   const n = (v: number) => v.toLocaleString(locale(lang))
   return (
     <div className="mx-auto max-w-7xl px-5">
-      <Segmented<Every> label={t('Billing', 'Facturation')} value={every} onChange={setEvery} options={[{ value: 'month', label: t('Monthly', 'Mensuel') }, { value: 'year', label: t('Yearly, 2 months free', 'Annuel, 2 mois offerts') }]} className="mb-8" />
+      <div className="mx-auto mb-8 max-w-[calc(72rem-2.5rem)]"><Segmented<Every> label={t('Billing', 'Facturation')} value={every} onChange={setEvery} options={[{ value: 'month', label: t('Monthly', 'Mensuel') }, { value: 'year', label: t('Yearly, 2 months free', 'Annuel, 2 mois offerts') }]} /></div>
       <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
         {PLANS.map((p, i) => (
           <li key={p.id}><Rise delay={i * 0.05} className="h-full">
             <section aria-labelledby={`plan-${p.id}`} className={`card card-live flex h-full flex-col p-6 ${p.id === 'business' ? 'ring-4 ring-brand/20' : ''}`}>
               <Sprite id={p.crew} size={64} className="hop" />
               <h2 id={`plan-${p.id}`} className="mt-4 text-2xl leading-tight">{pick(lang, p.name)}</h2>
-              <p className="mt-2 text-soft sm:min-h-12">{pick(lang, p.who)}</p>
+              <p className="mt-2 text-soft sm:min-h-[3.25rem]">{pick(lang, p.who)}</p>
               <p className="mt-5" aria-live="polite"><span className="num text-5xl">{n(p[every])} €</span></p>
               <p className="mt-1 text-sm text-faint">{p.id === 'community' ? t('No card, no end date', 'Sans carte, sans date de fin') : every === 'year' ? t('excl. tax, per year', 'HT, par an') : t('excl. tax, per month', 'HT, par mois')}</p>
               <dl className="mb-7 mt-5 space-y-2 rounded-3xl bg-canvas p-4 text-sm">{([['Agents', n(p.agents)], [t('Checks per month', 'Vérifications par mois'), n(p.checks)], [t('Members', 'Membres'), n(p.members)], [t('Traces kept', 'Traces conservées'), t(`${p.retention} days`, `${p.retention} jours`)]] as const).map(([k, v]) => <div key={k} className="flex justify-between gap-3"><dt className="text-soft">{k}</dt><dd className="num whitespace-nowrap">{v}</dd></div>)}</dl>

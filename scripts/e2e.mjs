@@ -78,7 +78,7 @@ try {
   /* ---- plan and payment */
   const planNow = () => psql(DB, '-Atc', "select plan from workspaces where name = 'Atelier Ana'").trim(), state = async () => (await fetch(`${PAY}/test/state`)).json()
   const nudge = async (set) => (await (await fetch(`${PAY}/test/sub?set=${encodeURIComponent(JSON.stringify(set))}`)).json()).hook
-  await p.goto(`${APP}/pricing`); await p.getByRole('link', { name: 'Choose Large company' }).click(); await p.getByRole('heading', { name: 'Plan Free' }).waitFor()
+  await p.goto(`${APP}/pricing`); await p.getByRole('link', { name: 'Choose Large company' }).click(); await p.getByRole('heading', { name: 'Plan: Free' }).waitFor()
   await p.getByRole('button', { name: 'Choose Large company' }).click(); await p.getByText('This plan cannot be bought yet').waitFor()
   ok('a Stripe price that differs from the page is never charged', (await state()).sessions.length === 0)
   await fetch(`${PAY}/test/down?v=1`); await p.getByRole('button', { name: 'Choose Small business' }).click(); await p.getByText('You have not been charged').waitFor(); await fetch(`${PAY}/test/down?v=0`)
@@ -87,7 +87,7 @@ try {
   await p.goto(`${APP}/dashboard/settings`); await p.getByRole('button', { name: 'Yearly, 2 months free' }).click(); await p.getByRole('button', { name: 'Choose Small business' }).click(); await p.waitForURL('**/pay/**')
   const second = p.url(); await p.unroute(`${PAY}/pay/**`)
   ok('a payment page left open can no longer be paid', first !== second && (await fetch(first)).status === 410 && (await state()).customers.length === 1)
-  await p.goto(`${second}?hook=late`); await p.getByRole('heading', { name: 'Plan Small business' }).waitFor()
+  await p.goto(`${second}?hook=late`); await p.getByRole('heading', { name: 'Plan: Small business' }).waitFor()
   ok('the plan is there on the way back, before any webhook', planNow() === 'business' && (await state()).sessions.at(-1).price === 'price_business_year')
   await p.getByText('Renews on').waitFor(); await p.getByRole('button', { name: 'Card, invoices, change' }).click(); await p.waitForURL('**/portal')
   ok('invoices and card are one click away', true)

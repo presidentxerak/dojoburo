@@ -38,7 +38,7 @@ export function PlanPanel({ billing, open, onChange }: { billing: BillingRow | n
     <section ref={box} className="card scroll-mt-24 p-6 sm:p-8" aria-labelledby="plan">
       <div className="flex flex-wrap items-center gap-4">
         <Sprite id={plan.crew} size={64} />
-        <div className="min-w-0 flex-1"><h2 id="plan" className="text-2xl font-bold tracking-tight">{t('Plan', 'Formule')} {b(plan.name)}</h2>
+        <div className="min-w-0 flex-1"><h2 id="plan" className="text-2xl font-bold tracking-tight">{t('Plan:', 'Formule :')} {b(plan.name)}</h2>
           <p className="text-soft"><span className="num">{snap.agents.length}/{n(plan.agents)}</span> agents · <span className="num">{n(plan.checks)}</span> {t('checks per month', 'vérifications par mois')} · <span className="num">{plan.retention}</span> {t('days of traces', 'jours de traces')}</p>
           {paying && billing.status === 'past_due' ? <p className="mt-1 font-semibold text-risk">{t('The last payment failed. Update your card to keep this plan.', 'Le dernier paiement a échoué. Mettez votre carte à jour pour garder cette formule.')}</p>
             : paying && billing.ends_at ? <p className="mt-1 font-semibold text-warn">{t('Ends on', 'Se termine le')} {day(billing.ends_at)}</p>
