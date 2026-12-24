@@ -9,7 +9,7 @@ export function Footer({ lang }: { lang: Lang }) {
   const groups: [string, [string, string][]][] = [
     [t('Product', 'Produit'), [['/demo', t('Live demo', 'Démo en direct')], ['/threats', t('Threat packs', 'Packs de menaces')], ['/pricing', t('Pricing', 'Tarifs')]]],
     [t('Developers', 'Développeurs'), [['/docs', 'Documentation'], ['/docs#check', 'API /check'], ['/docs#packs', t('Write a pack', 'Écrire un pack')]]],
-    [t('Trust', 'Confiance'), [['/security', t('Security', 'Sécurité')], ['/privacy', t('Privacy', 'Confidentialité')], ['/terms', t('Terms', 'Conditions')], ['/faq', 'FAQ']]],
+    [t('Trust', 'Confiance'), [['/about', t('About', 'À propos')], ['/security', t('Security', 'Sécurité')], ['/privacy', t('Privacy', 'Confidentialité')], ['/terms', t('Terms', 'Conditions')], ['/faq', 'FAQ']]],
   ]
   return (
     <footer className="relative mt-24 overflow-hidden">

@@ -36,5 +36,6 @@ The rules measure known patterns. No filter stops everything, which is why Dojob
 - [Live demo](https://dojoburo.vercel.app/demo): fictional data, real engine, runs in the browser
 - [Pricing](https://dojoburo.vercel.app/pricing)
 - [FAQ](https://dojoburo.vercel.app/faq)
+- [About](https://dojoburo.vercel.app/about)
 - [Security](https://dojoburo.vercel.app/security)
 - [Version française](https://dojoburo.vercel.app/fr)
