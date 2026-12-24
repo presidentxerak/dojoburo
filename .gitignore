@@ -21,3 +21,5 @@ public/art
 
 # Written by next dev
 AGENTS.md
+
+__pycache__/
