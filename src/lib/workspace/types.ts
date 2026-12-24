@@ -1,3 +1,4 @@
+import type { PlanId } from '@/content/plans'
 import type { Action, AgentPolicy, Bi, Category, Mode, Posture, RedTeamReport, Severity, ThreatPack } from '@/engine'
 export type { Action, AgentPolicy, Bi, Category, Mode, Posture, Severity, ThreatPack }
 
@@ -23,7 +24,7 @@ export interface Point { bucket: string; requests: number; stopped: number; flag
 export type Range = 1 | 24 | 168
 
 export interface Snapshot {
-  workspace: { id: string; name: string; plan: 'community' | 'team' | 'enterprise'; kill_switch: boolean; auto_immunity: boolean }
+  workspace: { id: string; name: string; plan: PlanId; kill_switch: boolean; auto_immunity: boolean }
   role: Role
   workspaces: { id: string; name: string }[]
   agents: Agent[]

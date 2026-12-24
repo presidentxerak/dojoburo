@@ -10,6 +10,8 @@ import { parse } from 'yaml'
 import { z } from 'zod'
 import { ACTIONS, fingerprint, MODES, redact, runRedTeam, selfTest, type ActivePack, type AgentPolicy, type LearnedSignature, type ThreatPack } from '@/engine'
 import { parsePack } from '@/engine/schema'
+import { PLANS } from '@/content/plans'
+import { hasBilling, stopSubscriptions } from '@/lib/billing'
 import { canonicalJson } from '@/lib/canonical'
 import { sendKillWebhook } from '@/lib/guard'
 import { webhookProblem } from '@/lib/net'
@@ -20,7 +22,7 @@ import { loadSeries, loadSnapshot, session, WS_COOKIE, type Session } from '@/li
 import type { AgentInput, Alert, Drill, Missed, Point, Range, Result, Role, Snapshot } from '@/lib/workspace/types'
 
 const uuid = z.uuid()
-const KNOWN = ['plan_limit_agents', 'plan_limit_members', 'pack_not_tested', 'last_owner', 'forbidden', 'too_many_workspaces', 'invalid_invite', 'not_authenticated']
+const KNOWN = ['plan_limit_agents', 'plan_limit_members', 'pack_not_tested', 'last_owner', 'forbidden', 'too_many_workspaces', 'invalid_invite', 'not_authenticated', 'subscription_active']
 const bad = (error: string): { ok: false; error: string } => ({ ok: false, error })
 const done = { ok: true as const, data: undefined }
 function explain(e: { message: string; code?: string }): { ok: false; error: string } {
@@ -160,24 +162,26 @@ export interface KeyRow { id: string; name: string; prefix: string; last_used_at
 export interface MemberRow { user_id: string; email: string | null; role: Role; me: boolean }
 export interface InviteRow { id: string; email: string; role: Role; expires_at: string }
 export interface AuditRow { id: number; action: string; target: string; detail: Record<string, unknown>; created_at: string; who: string }
-export interface SettingsData { email: string; keys: KeyRow[]; members: MemberRow[]; invites: InviteRow[]; audit: AuditRow[]; factors: { id: string; name: string }[] }
+export interface BillingRow { status: string; plan: string | null; every: string | null; renews_at: string | null; ends_at: string | null }
+export interface SettingsData { billing: BillingRow | null; open: boolean; email: string; keys: KeyRow[]; members: MemberRow[]; invites: InviteRow[]; audit: AuditRow[]; factors: { id: string; name: string }[] }
 
 export async function getSettings(): Promise<Result<SettingsData>> {
   const s = await me('viewer'); if ('ok' in s) return s
   const ws = s.workspace.id
   const isAdmin = RANK[s.role] >= RANK.admin
   const none = Promise.resolve({ data: [] as unknown[] })
-  const [members, keys, invites, audit, mfa] = await Promise.all([
+  const [members, keys, invites, audit, mfa, billing] = await Promise.all([
     s.db.from('workspace_members').select('user_id, email, role').eq('workspace_id', ws).order('created_at'),
     isAdmin ? s.db.from('api_keys').select('id, name, prefix, last_used_at, revoked_at, created_at').eq('workspace_id', ws).order('created_at', { ascending: false }) : none,
     isAdmin ? s.db.from('workspace_invites').select('id, email, role, expires_at').eq('workspace_id', ws).is('accepted_at', null).gt('expires_at', new Date().toISOString()) : none,
     isAdmin ? s.db.from('audit_log').select('id, actor, action, target, detail, created_at').eq('workspace_id', ws).order('created_at', { ascending: false }).limit(60) : none,
     s.db.auth.mfa.listFactors(),
+    isAdmin ? s.db.from('billing').select('status, plan, every, renews_at, ends_at').eq('workspace_id', ws).maybeSingle() : { data: null, error: null },
   ])
   const people = (members.data ?? []) as { user_id: string; email: string | null; role: Role }[]
   const name = new Map(people.map((m) => [m.user_id, m.email ?? '']))
   return { ok: true, data: {
-    email: s.user.email, keys: (keys.data ?? []) as KeyRow[], invites: (invites.data ?? []) as InviteRow[], members: people.map((m) => ({ ...m, me: m.user_id === s.user.id })),
+    billing: billing.data as BillingRow | null, open: hasBilling() && !billing.error, email: s.user.email, keys: (keys.data ?? []) as KeyRow[], invites: (invites.data ?? []) as InviteRow[], members: people.map((m) => ({ ...m, me: m.user_id === s.user.id })),
     audit: ((audit.data ?? []) as (AuditRow & { actor: string })[]).map(({ actor, ...a }) => ({ ...a, who: name.get(actor) || '' })), factors: (mfa.data?.totp ?? []).map((f) => ({ id: f.id, name: f.friendly_name ?? 'TOTP' })),
   } }
 }
@@ -223,6 +227,13 @@ export async function invite(email: string, role: string): Promise<Result<{ toke
   const s = await me('admin'); if ('ok' in s) return s
   const p = z.object({ email: z.email().max(254), role: z.enum(['admin', 'member', 'viewer']) }).safeParse({ email: String(email).trim().toLowerCase(), role })
   if (!p.success) return bad('invalid_email')
+  const [{ count: people }, { count: waiting }, { data: space }] = await Promise.all([
+    s.db.from('workspace_members').select('user_id', { head: true, count: 'exact' }).eq('workspace_id', s.workspace.id),
+    s.db.from('workspace_invites').select('id', { head: true, count: 'exact' }).eq('workspace_id', s.workspace.id).is('accepted_at', null).gt('expires_at', new Date().toISOString()),
+    s.db.from('workspaces').select('plan').eq('id', s.workspace.id).single(),
+  ])
+  // The database has the last word when the invitation is accepted; this only avoids a link that could not work.
+  if ((people ?? 0) + (waiting ?? 0) >= (PLANS.find((x) => x.id === space?.plan) ?? PLANS[0]).members) return bad('plan_limit_members')
   if (!(await allowed(`invite:${s.workspace.id}`, 30, 86_400))) return bad('rate_limited')
   const token = newToken()
   const { error } = await s.db.from('workspace_invites').insert({ workspace_id: s.workspace.id, ...p.data, token_hash: hashToken(token) })
@@ -276,6 +287,7 @@ export async function switchWorkspace(id: string): Promise<Result> {
 export async function deleteWorkspace(confirmation: string): Promise<Result> {
   const s = await me('owner'); if ('ok' in s) return s
   if (confirmation !== s.workspace.name) return bad('confirmation')
+  try { await stopSubscriptions(s) } catch (e) { console.error('billing stop', e instanceof Error ? e.message : e); return bad('subscription_active') }
   const { error } = await s.db.rpc('delete_workspace', { p_workspace: s.workspace.id })
   if (error) return explain(error)
   ;(await cookies()).delete(WS_COOKIE)

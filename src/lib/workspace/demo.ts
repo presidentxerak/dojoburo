@@ -26,7 +26,7 @@ export class DemoStore {
       ...a, id: `demo-agent-${i + 1}`, purpose: a.purpose[fr ? 'fr' : 'en'], kill_webhook_url: null, status: 'active', paused_reason: null, paused_at: null, score: null, score_at: null, created_at: iso(now - 30 * 86_400_000), today: { requests: 0, stopped: 0, tokens: 0, cost_usd: 0 },
     }))
     const rules: Rule[] = packs.map((p) => { const mode = DEMO_MODES[p.slug] ?? 'enforce'; return { pack_slug: p.slug, mode, action_override: null, tested_version: mode === 'enforce' ? p.version : null, tested_score: mode === 'enforce' ? 100 : null, tested_at: mode === 'enforce' ? iso(now - 2 * 86_400_000) : null } })
-    this.snap = { workspace: { id: 'demo', name: 'Kumo Demo', plan: 'team', kill_switch: false, auto_immunity: true }, role: 'owner', workspaces: [{ id: 'demo', name: 'Kumo Demo' }], agents, packs, rules, traces: [], alerts: [], memories: [], drills: [], series: [], range: 24, stopped_recently: 0 }
+    this.snap = { workspace: { id: 'demo', name: 'Kumo Demo', plan: 'business', kill_switch: false, auto_immunity: true }, role: 'owner', workspaces: [{ id: 'demo', name: 'Kumo Demo' }], agents, packs, rules, traces: [], alerts: [], memories: [], drills: [], series: [], range: 24, stopped_recently: 0 }
     this.snap.series = this.fakeSeries(24, now)
     DEMO_EVENTS.forEach((e, i) => this.play(e, now - (DEMO_EVENTS.length - i) * 7 * MIN, true))
     // In the story, someone reviewed the incidents: the agents are back at work.

@@ -23,12 +23,13 @@ Sans aucune variable, le site public et la démo (`/demo`) fonctionnent. Les com
 
 ## Mettre en production
 
-1. **Supabase** : créez un projet, ouvrez l'éditeur SQL et exécutez `supabase/migrations/001_init.sql`. Pour un espace d'exemple, exécutez ensuite `supabase/seed.sql` (3 agents, 10 packs, 30 traces, 4 alertes critiques).
+1. **Supabase** : créez un projet, ouvrez l'éditeur SQL et exécutez `supabase/migrations/001_init.sql`, puis `supabase/migrations/002_billing.sql`. Pour un espace d'exemple, exécutez ensuite `supabase/seed.sql` (3 agents, 10 packs, 30 traces, 4 alertes critiques).
 2. **Connexion** (e-mail, Google, GitHub) : suivez [docs/AUTH.md](docs/AUTH.md).
 3. **Second facteur** : *Authentication > Multi-factor*, activez TOTP.
 4. **Variables** : copiez `.env.example` dans les réglages Vercel. `API_KEY_PEPPER`, `VISITOR_SALT` et `CRON_SECRET` se créent avec `openssl rand -hex 32`.
 5. **Vercel** : déployez. Les deux tâches de `vercel.json` (flux des menaces toutes les 30 minutes, entretien toutes les heures) demandent le plan Pro.
 6. **Premier flux** : `curl -H "Authorization: Bearer $CRON_SECRET" https://votre-domaine/api/cron/sync-threats` installe les dix packs sans attendre.
+7. **Paiements** (facultatif) : suivez [docs/STRIPE.md](docs/STRIPE.md).
 
 `GET /api/health` indique ce qui est branché.
 

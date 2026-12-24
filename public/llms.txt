@@ -34,7 +34,7 @@ The rules measure known patterns. No filter stops everything, which is why Dojob
 ## More
 
 - [Live demo](https://www.dojoburo.com/demo): fictional data, real engine, runs in the browser
-- [Pricing](https://www.dojoburo.com/pricing)
+- [Pricing](https://www.dojoburo.com/pricing): free for 1 agent; Solopreneur €19, Small business €99, Large company €499 a month, excluding tax. Every protection in every plan
 - [FAQ](https://www.dojoburo.com/faq)
 - [About](https://www.dojoburo.com/about)
 - [Security](https://www.dojoburo.com/security)

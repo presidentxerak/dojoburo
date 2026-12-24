@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import { acceptInvite, createWorkspace } from '@/app/actions/account'
 import { ERRORS } from '@/components/app/errors'
 import { href, pick, tr, type Lang } from '@/lib/i18n'
+import { takeWish } from '@/lib/wish'
 
 export function WelcomeForm({ lang }: { lang: Lang }) {
   const t = tr(lang)
@@ -11,7 +12,7 @@ export function WelcomeForm({ lang }: { lang: Lang }) {
   const [busy, setBusy] = useState(false)
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault(); setBusy(true); setError('')
-    try { const r = await createWorkspace(String(new FormData(e.currentTarget).get('name'))); if (r.ok) { location.assign(href(lang, '/dashboard')); return } setError(r.error) } catch { setError('network') }
+    try { const r = await createWorkspace(String(new FormData(e.currentTarget).get('name'))); if (r.ok) { location.assign(href(lang, `/dashboard${takeWish()}`)); return } setError(r.error) } catch { setError('network') }
     setBusy(false)
   }
   return <form onSubmit={submit} className="space-y-4"><div><label className="label" htmlFor="ws">{t('Name of the workspace', 'Nom de l\'espace')}</label><input id="ws" name="name" required minLength={2} maxLength={60} autoFocus autoComplete="organization" className="field" /></div>{error && <p role="alert" className="rounded-2xl bg-risk-soft px-4 py-3 font-semibold text-risk">{pick(lang, ERRORS[error] ?? ERRORS.failed)}</p>}<button type="submit" disabled={busy} className="btn btn-primary w-full">{busy ? t('One moment…', 'Un instant…') : t('Open the dojo', 'Ouvrir le dojo')}</button></form>

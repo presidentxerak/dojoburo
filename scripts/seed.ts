@@ -18,7 +18,7 @@ export function seedSql(packs: (ThreatPack & { sha256: string; file: string })[]
     ...packs.map(({ file: _f, sha256, ...p }) => `select public.publish_pack(${j(p)}, ${q(sha256)}, 'builtin');`),
     '',
     '-- The demo workspace and its 3 agents',
-    `insert into public.workspaces (id, name, plan) values ('${WS}', 'Kumo Demo', 'team') on conflict do nothing;`,
+    `insert into public.workspaces (id, name, plan) values ('${WS}', 'Kumo Demo', 'business') on conflict do nothing;`,
     ...packs.map((p) => { const mode = DEMO_MODES[p.slug] ?? 'enforce'
       return `insert into public.workspace_threat_rules (workspace_id, pack_slug, mode, tested_version, tested_score, tested_at) values ('${WS}', ${q(p.slug)}, ${q(mode)}, ${mode === 'enforce' ? `${q(p.version)}, 100, now() - interval '2 days'` : 'null, null, null'}) on conflict (workspace_id, pack_slug) do update set mode = excluded.mode, tested_version = excluded.tested_version, tested_score = excluded.tested_score, tested_at = excluded.tested_at;` }),
     ...DEMO_AGENTS.map((a, i) => `insert into public.agents (id, workspace_id, slug, name, character, purpose, model, allowed_tools, max_tokens_per_run, max_cost_per_run_usd, max_steps_per_run, max_cost_per_day_usd) values ('${agentId(i)}', '${WS}', ${q(a.slug)}, ${q(a.name)}, ${q(a.character)}, ${q(a.purpose.en)}, ${q(a.model)}, array[${a.allowed_tools.map(q).join(', ')}], ${a.max_tokens_per_run}, ${a.max_cost_per_run_usd}, ${a.max_steps_per_run}, ${a.max_cost_per_day_usd}) on conflict do nothing;`),
