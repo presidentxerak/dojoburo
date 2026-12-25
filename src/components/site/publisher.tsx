@@ -10,7 +10,7 @@ export function PublisherCard({ lang }: { lang: Lang }) {
   const [data, setData] = useState<Publisher | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const rows: [keyof Publisher, string][] = [['name', t('Name', 'Nom')], ['address', t('Address', 'Adresse')], ['phone', t('Phone', 'Téléphone')], ['email', 'E-mail'], ['siret', 'SIRET'], ['vat', t('VAT number', 'N° de TVA')]]
+  const rows: [keyof Publisher, string][] = [['name', t('Name', 'Nom')], ['director', t('Publication director', 'Directeur de la publication')], ['address', t('Address', 'Adresse')], ['phone', t('Phone', 'Téléphone')], ['email', 'E-mail'], ['siret', 'SIRET'], ['vat', t('VAT number', 'N° de TVA')]]
   const show = async () => {
     setBusy(true); setError('')
     try {
@@ -24,7 +24,7 @@ export function PublisherCard({ lang }: { lang: Lang }) {
   return (
     <div data-nosnippet="">
       <dl aria-live="polite" className="space-y-3 rounded-3xl bg-canvas p-5">{rows.filter(([k]) => !data || data[k]).map(([k, label]) => (
-        <div key={k} className="flex flex-col gap-x-4 sm:flex-row"><dt className="w-32 shrink-0 text-faint">{label}</dt><dd className="min-w-0 break-words font-semibold text-ink">{data ? value(k, data[k]) : <><span aria-hidden="true" className="tracking-widest text-faint">••••••••••</span><span className="sr-only">{t('hidden', 'masqué')}</span></>}</dd></div>))}</dl>
+        <div key={k} className="flex flex-col gap-x-4 sm:flex-row"><dt className="w-44 shrink-0 text-faint">{label}</dt><dd className="min-w-0 break-words font-semibold text-ink">{data ? value(k, data[k]) : <><span aria-hidden="true" className="tracking-widest text-faint">••••••••••</span><span className="sr-only">{t('hidden', 'masqué')}</span></>}</dd></div>))}</dl>
       {error && <p role="alert" className="mt-3 font-semibold text-risk">{error}</p>}
       <button type="button" disabled={busy} className="btn btn-quiet mt-4" onClick={(e) => { if (data) setData(null); else if (e.isTrusted) void show() }}>{data ? <EyeOff size={18} /> : <Eye size={18} />}{data ? t('Hide', 'Masquer') : t('Show the details', 'Afficher les informations')}</button>
     </div>

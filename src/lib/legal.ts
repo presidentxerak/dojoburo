@@ -4,7 +4,7 @@ import 'server-only'
  * never in the code (this repository is public) nor in the HTML of a page.
  * They leave through POST /api/legal, when a person asks for them.
  */
-const FIELDS = { name: 'LEGAL_NAME', address: 'LEGAL_ADDRESS', phone: 'LEGAL_PHONE', email: 'LEGAL_EMAIL', siret: 'LEGAL_SIRET', vat: 'LEGAL_VAT' } as const
+const FIELDS = { name: 'LEGAL_NAME', director: 'LEGAL_DIRECTOR', address: 'LEGAL_ADDRESS', phone: 'LEGAL_PHONE', email: 'LEGAL_EMAIL', siret: 'LEGAL_SIRET', vat: 'LEGAL_VAT' } as const
 export type Publisher = Record<keyof typeof FIELDS, string>
 export const publisher = () => Object.fromEntries(Object.entries(FIELDS).map(([k, v]) => [k, process.env[v]?.trim() ?? ''])) as Publisher
 /** What the law asks for at the very least. */
