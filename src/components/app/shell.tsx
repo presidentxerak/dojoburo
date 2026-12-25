@@ -42,11 +42,12 @@ export function Shell({ children, onSwitch, onSignOut }: { children: ReactNode; 
   return (
     <div className="min-h-dvh lg:pl-[284px]">
       {/* --------------------------------------------------- desktop rail */}
-      <aside className="fixed inset-y-4 left-4 z-40 hidden w-[252px] flex-col rounded-[32px] bg-white p-4 shadow-card lg:flex">
+      <aside className="fixed inset-y-4 left-4 z-40 hidden w-[252px] flex-col rounded-[32px] overflow-y-auto bg-white p-4 shadow-card lg:flex">
         <Link href={href(lang, '/')} className="mb-4 flex items-center gap-2 px-2 pt-1" aria-label={t('Dojoburo, home', 'Dojoburo, accueil')}><Logo size={34} className="text-brand" /><span className="text-xl font-black tracking-tight">dojoburo</span></Link>
         <Picker onSwitch={onSwitch} />
         <nav className="mt-4 flex flex-col gap-1" aria-label={t('Workspace', 'Espace')}>{items.map(Nav)}<span className="my-2 h-px" />{more.map(Nav)}</nav>
-        <div className="mt-auto flex items-center justify-between px-1"><LangSwitch lang={lang} /><InstallButton lang={lang} compact />{onSignOut && <button type="button" onClick={onSignOut} className="btn btn-ghost btn-sm !px-3" aria-label={t('Sign out', 'Se déconnecter')}><LogOut size={18} /></button>}</div>
+        <InstallButton lang={lang} className="mt-auto pb-3 pt-4" />
+        <div className="flex items-center justify-between px-1"><LangSwitch lang={lang} />{onSignOut && <button type="button" onClick={onSignOut} className="btn btn-ghost btn-sm !px-3" aria-label={t('Sign out', 'Se déconnecter')}><LogOut size={18} /></button>}</div>
       </aside>
 
       {/* ------------------------------------------------------- top bar */}
