@@ -19,6 +19,13 @@ describe('what we say is what we do', () => {
     const sql = readFileSync('supabase/migrations/002_billing.sql', 'utf8')
     for (const p of PLANS) expect(sql).toMatch(new RegExp(`\\('${p.id}', ${p.agents}, ${p.checks}(::bigint)?, ${p.members}, ${p.retention}, ${p.perMinute}\\)`))
   })
+  // Demandé : « interdit leur lecture par les moteurs de recherche ». Une variable NEXT_PUBLIC finirait dans le HTML.
+  it('keeps the details of the publisher out of the code and of the pages', () => {
+    const code = files('src').filter((f) => /\.tsx?$/.test(f)).map((f) => readFileSync(f, 'utf8')).join('\n')
+    expect(code).not.toMatch(/NEXT_PUBLIC_LEGAL/)
+    expect(readFileSync('.env.example', 'utf8')).toMatch(/^LEGAL_NAME=$/m)
+    expect(readFileSync('src/app/sitemap.ts', 'utf8')).not.toContain('/legal')
+  })
   it('has a drawing for every character', () => {
     for (const id of new Set([...FACES, ...CREW.map((c) => c.id)])) { expect(existsSync(`public/art/crew/${id}.png`), id).toBe(true); if (!ROBOTS.has(id)) expect(existsSync(`public/art/crew/${id}-blink.png`), id).toBe(true) }
     expect(new Set(FACES).size).toBe(35)

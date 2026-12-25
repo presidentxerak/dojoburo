@@ -8,7 +8,7 @@ import { chromium } from 'playwright-core'
 const APP = `http://localhost:${process.env.PORT ?? 3000}`
 const UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36'
 const axe = readFileSync('node_modules/axe-core/axe.min.js', 'utf8')
-const PAGES = ['/', '/fr', '/threats', '/fr/threats/dangerous-commands', '/docs', '/fr/docs', '/pricing', '/fr/faq', '/about', '/fr/about', '/security', '/privacy', '/fr/terms', '/login', '/offline', '/demo', '/fr/demo/agents', '/demo/agents/release-runner', '/fr/demo/dojo', '/demo/guard', '/fr/demo/activity', '/demo/alerts', '/fr/demo/settings']
+const PAGES = ['/', '/fr', '/threats', '/fr/threats/dangerous-commands', '/docs', '/fr/docs', '/pricing', '/fr/faq', '/about', '/fr/about', '/security', '/privacy', '/fr/terms', '/legal', '/fr/legal', '/login', '/offline', '/demo', '/fr/demo/agents', '/demo/agents/release-runner', '/fr/demo/dojo', '/demo/guard', '/fr/demo/activity', '/demo/alerts', '/fr/demo/settings']
 const SIZES = [{ width: 360, height: 740, m: true }, { width: 820, height: 1180, m: true }, { width: 1440, height: 900 }]
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM ?? '/opt/pw-browsers/chromium', args: ['--no-sandbox'] })
 let bad = 0
