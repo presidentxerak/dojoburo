@@ -61,12 +61,20 @@ try {
   await p.getByLabel('Name of the workspace').fill('Atelier Ana'); await p.getByRole('button', { name: 'Open the dojo' }).click()
   await p.getByRole('heading', { name: 'Welcome to the dojo' }).waitFor()
   ok('a link opens an account and a workspace', true)
+  psql(DB, '-c', 'delete from threat_packs'); await p.reload(); await p.getByRole('heading', { name: 'Welcome to the dojo' }).waitFor()
+  ok('without any pack yet, the first visit installs the ten', psql(DB, '-Atc', 'select count(*) from threat_packs').trim() === '10')
+  const health = await (await fetch(`${APP}/api/health`)).json()
+  ok('health says what is plugged in', health.status === 'ok' && health.packs === 10 && health.api === 'ok' && health.cron === 'ok', health)
   await p.getByRole('link', { name: 'Agents', exact: true }).first().click()
   await p.getByRole('button', { name: 'Create an agent' }).click()
   await p.getByLabel('Name', { exact: true }).fill('Releasé Runner'); await p.getByLabel('Tools it may use').fill('shell\nsearch\ngithub.*')
   await p.getByRole('button', { name: 'Create the agent' }).click()
   await p.waitForURL('**/dashboard/agents/release-runner'); await p.getByRole('heading', { name: 'Releasé Runner' }).waitFor()
   ok('an agent is created with a clean identifier', true)
+  await p.getByText('Waiting for its first message').waitFor(); await p.getByRole('button', { name: 'Create its key' }).click(); await p.getByText(/^DOJOBURO_KEY=db_live_/).waitFor()
+  await p.getByRole('button', { name: 'Try the key now' }).click(); await p.getByText('The guard answered in').waitFor()
+  if (process.env.SHOTS) { await p.screenshot({ path: `${process.env.SHOTS}/connect.png`, fullPage: true }); await p.setViewportSize({ width: 360, height: 780 }); await p.waitForTimeout(500); await p.screenshot({ path: `${process.env.SHOTS}/connect-m.png`, fullPage: true }); ok('nothing overflows on a phone', await p.evaluate(() => document.documentElement.scrollWidth <= 360)); await p.setViewportSize({ width: 1360, height: 900 }) }
+  ok('the agent is connected from its own page, by the public API', !!(await until(() => p.getByText('Connected, last message').isVisible(), 16_000)) && (await p.getByText("agent: 'release-runner'").count()) === 1)
   await p.getByRole('link', { name: 'Settings' }).first().click()
   await p.getByPlaceholder('Production server').fill('ci'); await p.getByRole('button', { name: 'Create a key' }).click()
   await p.getByRole('heading', { name: 'Copy your key now' }).waitFor()
@@ -221,6 +229,24 @@ try {
   await p.getByRole('button', { name: 'Masquer' }).click(); ok('and another hides them', (await p.getByText('Test Publisher').count()) === 0)
   const many = []; for (let i = 0; i < 11; i++) many.push(await knock({ 'x-reveal': '1', origin: APP, 'x-real-ip': '203.0.113.77' }))
   ok('nobody collects them in a loop', many[0] === 200 && many.at(-1) === 429, many)
+
+  /* ---- tutorials: every lesson is played, then the page opens on the real thing */
+  const lesson = async (page, title) => { await p.goto(`${APP}/demo/${page}`); await p.getByRole('button', { name: 'Start the tutorial' }).click(); await p.getByRole('heading', { name: title, level: 3 }).waitFor() }
+  const d = p.locator('dialog'), press = (name) => d.getByRole('button', { name, exact: true }).click(), says = (text) => d.getByText(text).first().waitFor()
+  await lesson('agents', 'Who is it?'); await d.getByLabel('Name').fill('Night Shift'); await says('night-shift'); await press('Next')
+  await press('Call delete_customer'); await says('Blocked'); await press('Next')
+  await press('Start a loop'); await says('Cut at step 8'); await press('Next')
+  for (const x of ['A message arrives', 'A tool is called', 'An answer leaves']) { await press(x); await says('Goes through'); await until(() => d.getByRole('button', { name: x }).isEnabled()) }
+  await press('Create my agent'); await p.getByRole('heading', { name: 'New agent' }).waitFor(); ok('tutorial: create an agent, then the form', true)
+  await lesson('dojo', 'Rio attacks'); await press('shell: rm -rf /'); await says('Goes through'); await press('Next')
+  await press('Base64'); await press('Attack'); await says('Blocked'); await press('Next')
+  await d.getByRole('img', { name: 'Example score: 0 / 100' }).waitFor(); for (const x of await d.getByRole('switch').all()) await x.click(); await d.getByRole('img', { name: 'Example score: 100 / 100' }).waitFor(); await press('Next')
+  await press('Test the pack'); await says('Passes, but noted'); await d.getByRole('switch').click(); await says('Blocked'); await press('Go to the arena'); await d.waitFor({ state: 'detached' }); ok('tutorial: the dojo', true)
+  await lesson('guard', 'Three modes'); await press('Active'); await press('Send'); await says('Blocked'); await press('Next')
+  await press('Pause'); await press('Send'); await says('The agent is paused'); await press('Next')
+  for (let i = 0; i < 4; i++) { await until(() => d.getByRole('button', { name: 'Send a variant' }).isEnabled()); await press('Send a variant') } await says('Blocked'); await press('Next')
+  await d.getByRole('switch').click(); await says('Every call is refused'); await press('See my packs'); await d.waitFor({ state: 'detached' })
+  await p.reload(); await p.getByRole('button', { name: 'Tutorial', exact: true }).waitFor(); ok('tutorial: the guard, offered once then one button', (await p.getByRole('button', { name: 'Start the tutorial' }).count()) === 0)
 
   /* ---- install */
   await p.goto(`${APP}/fr`); const button = p.locator('footer').getByRole('button', { name: 'Installer l\'app' })

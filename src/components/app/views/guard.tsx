@@ -13,6 +13,7 @@ import { href } from '@/lib/i18n'
 import { useWorkspace } from '../context'
 import { ago, useNow } from '../format'
 import { Title } from '../shell'
+import { Tutorial } from '../tutorial'
 import { Modal, Segmented, Switch } from '../ui'
 
 const SAMPLE = `slug: custom-refunds
@@ -54,6 +55,7 @@ export function Guard() {
   return (
     <>
       <Title lead={t('The same rules as in the dojo, applied before each action.', 'Les mêmes règles que dans le dojo, appliquées avant chaque action.')} action={w.mode === 'live' && w.canAdmin && <button type="button" className="btn btn-quiet" onClick={() => setWriting(true)}><FilePlus2 size={19} />{t('New pack', 'Nouveau pack')}</button>}>{t('The guard', 'Le garde')}</Title>
+      <Tutorial course="guard" />
       <div className="mb-6 grid gap-5 md:grid-cols-[1.3fr_1fr]">
         <section className="card flex items-center gap-5 p-6 sm:p-7"><Sprite id="rin" size={92} /><div><p className="num text-4xl leading-none">{live}<span className="text-xl text-faint"> / {snap.packs.length}</span></p><p className="mt-1 font-semibold">{t('packs active in production', 'packs actifs en production')}</p><p className="mt-1 text-sm text-soft">{t('The others observe and block nothing.', 'Les autres observent et ne bloquent rien.')}</p></div></section>
         <section className="card p-6 sm:p-7" aria-labelledby="posture"><h2 id="posture" className="flex items-center gap-2 text-xl font-bold tracking-tight">{t('Posture', 'Posture')}<span className={`chip ${POSTURE[posture].chip}`}>{b(POSTURE[posture].name)}</span></h2><p className="mt-2 text-soft">{b(POSTURE[posture].hint)}</p><p className="mt-2 text-sm text-faint"><span className="num">{snap.stopped_recently}</span> {t('attacks stopped in the last minutes. The guard tightens at 8, then at 25, and relaxes alone.', 'attaques arrêtées ces dernières minutes. Le garde se durcit à 8, puis à 25, et se relâche seul.')}</p></section>

@@ -29,7 +29,7 @@ export interface SyncReport { added: string[]; updated: string[]; unchanged: num
  * passes its own tests. A bad file is set aside and the others still go through:
  * a broken feed can slow us down, it cannot disarm the guard.
  */
-export async function syncFeed(): Promise<SyncReport> {
+export async function syncFeed(network = true): Promise<SyncReport> {
   const db = admin()!
   const report: SyncReport = { added: [], updated: [], unchanged: 0, rejected: [], feed: 'ok' }
   const { data: existing } = await db.from('threat_packs').select('slug, version').is('workspace_id', null)
@@ -50,6 +50,8 @@ export async function syncFeed(): Promise<SyncReport> {
     if (known.has(`${pack.slug}@${pack.version}`)) report.unchanged++
     else await publish(pack, digest, 'builtin')
   }
+
+  if (!network) return report
 
   const url = process.env.THREAT_FEED_URL || DEFAULT_FEED
   let index: z.infer<typeof indexSchema>

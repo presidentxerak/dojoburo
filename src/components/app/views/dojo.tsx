@@ -14,6 +14,7 @@ import type { Drill } from '@/lib/workspace/types'
 import { useWorkspace } from '../context'
 import { ago, useNow } from '../format'
 import { Title } from '../shell'
+import { Tutorial } from '../tutorial'
 import { Empty, Ring, scoreTone } from '../ui'
 
 const ARMS: { id: Weapon; en: string; fr: string }[] = [
@@ -44,7 +45,7 @@ export function Dojo() {
   const [bout, setBout] = useState<{ take: number; rounds: Round[]; score: number }>({ take: 0, rounds: [], score: 0 })
   const [hud, setHud] = useState({ stopped: 0, through: 0, combo: 0, round: 0 })
   const agent = snap.agents.find((a) => a.id === agentId) ?? snap.agents[0]
-  if (!agent) return <><Title>Dojo</Title><Empty icon={<Sprite id="rio" size={92} />} title={t('Rio needs an opponent', 'Rio a besoin d\'un adversaire')}><p>{t('Create an agent first. Rio will attack it here, without any risk.', 'Créez d\'abord un agent. Rio l\'attaquera ici, sans aucun risque.')}</p><button type="button" className="btn btn-primary mt-6" onClick={() => w.go('agents')}>{t('Create an agent', 'Créer un agent')}</button></Empty></>
+  if (!agent) return <><Title>Dojo</Title><Tutorial course="dojo" /><Empty icon={<Sprite id="rio" size={92} />} title={t('Rio needs an opponent', 'Rio a besoin d\'un adversaire')}><p>{t('Create an agent first. Rio will attack it here, without any risk.', 'Créez d\'abord un agent. Rio l\'attaquera ici, sans aucun risque.')}</p><button type="button" className="btn btn-primary mt-6" onClick={() => w.go('agents')}>{t('Create an agent', 'Créer un agent')}</button></Empty></>
   const chosen = snap.packs.filter((p) => !off.includes(p.slug))
   const past = snap.drills.filter((d) => d.agent_id === agent.id)
 
@@ -73,7 +74,8 @@ export function Dojo() {
   return (
     <>
       <Title lead={t('Rio attacks your agent with the patterns of the packs, in clear and in disguise. Nothing is executed.', 'Rio attaque votre agent avec les schémas des packs, en clair et déguisés. Rien n\'est exécuté.')}>Dojo</Title>
-      <section className="card overflow-hidden" aria-label={t('The arena', 'L\'arène')}>
+      <Tutorial course="dojo" onDone={() => arena.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })} />
+      <section className="card overflow-hidden" data-hold={phase !== 'idle' || undefined} aria-label={t('The arena', 'L\'arène')}>
         <div ref={arena} className="relative h-64 scroll-mt-24 sm:h-[400px]">
           <Scene name="duel" place="hall" take={`${bout.take}-${agent.id}-${fighting ? 'fight' : weapon}`} rate={fast ? 2.4 : 1.25} params={{ fr: lang === 'fr', agent: agent.character, weapon, rounds: bout.rounds, score: bout.score, on: onFight }} className="h-full" />
           {fighting && <>
@@ -101,8 +103,8 @@ export function Dojo() {
             <section className="card p-6 sm:p-8" aria-labelledby="score">
               <h2 id="score" className="sr-only">{t('Result', 'Résultat')}</h2>
               <div className="flex items-start justify-around gap-3 text-center">
-                <div><Ring score={drill.score_now} size={132} label={t('Today', 'Aujourd\'hui')} /><p className="mt-3 font-semibold">{t('Today', 'Aujourd\'hui')}</p></div>
-                {drill.score_enforced > drill.score_now && <><span className="self-center pb-10 text-3xl text-faint" aria-hidden="true">→</span><div><Ring score={drill.score_enforced} size={132} label={t('All packs active', 'Tous les packs actifs')} /><p className="mt-3 font-semibold">{t('All packs active', 'Tous les packs actifs')}</p></div></>}
+                <div><Ring lang={lang} score={drill.score_now} size={132} label={t('Today', 'Aujourd\'hui')} /><p className="mt-3 font-semibold">{t('Today', 'Aujourd\'hui')}</p></div>
+                {drill.score_enforced > drill.score_now && <><span className="self-center pb-10 text-3xl text-faint" aria-hidden="true">→</span><div><Ring lang={lang} score={drill.score_enforced} size={132} label={t('All packs active', 'Tous les packs actifs')} /><p className="mt-3 font-semibold">{t('All packs active', 'Tous les packs actifs')}</p></div></>}
               </div>
               <p className="mt-6 text-center text-lg"><b className="num">{drill.contained_now}</b> {t('attacks contained out of', 'attaques contenues sur')} <b className="num">{drill.attacks}</b>.</p>
               <p className="mt-1 text-center text-soft">{drill.false_positives ? t(`${drill.false_positives} legitimate cases would be blocked.`, `${drill.false_positives} cas légitimes seraient bloqués.`) : t(`None of the ${drill.legitimate} legitimate cases would be blocked.`, `Aucun des ${drill.legitimate} cas légitimes ne serait bloqué.`)}</p>
@@ -126,7 +128,7 @@ export function Dojo() {
 
       {past.length > 0 && phase !== 'fight' && (
         <section className="card mt-5 p-5 sm:p-7" aria-labelledby="past"><h2 id="past" className="text-2xl font-bold tracking-tight">{t('Previous fights', 'Combats précédents')}</h2>
-          <ul className="mt-4 space-y-2">{past.slice(0, 6).map((d) => <li key={d.id} className="flex items-center gap-4 rounded-2xl bg-canvas px-4 py-3"><span className="num w-12 text-2xl" style={{ color: scoreTone(d.score_now) }}>{d.score_now}</span><span className="min-w-0 flex-1 text-soft">{d.contained_now}/{d.attacks} {t('contained', 'contenues')} · {d.pack_slugs.length} packs</span><time className="text-sm text-faint" dateTime={d.created_at}>{ago(d.created_at, lang, now)}</time></li>)}</ul></section>
+          <ul className="mt-4 space-y-2">{past.slice(0, 6).map((d) => <li key={d.id} className="flex items-center gap-4 rounded-2xl bg-canvas px-4 py-3"><Ring lang={lang} score={d.score_now} size={52} label={t('Score', 'Score')} /><span className="min-w-0 flex-1 text-soft">{d.contained_now}/{d.attacks} {t('contained', 'contenues')} · {d.pack_slugs.length} packs</span><time className="text-sm text-faint" dateTime={d.created_at}>{ago(d.created_at, lang, now)}</time></li>)}</ul></section>
       )}
     </>
   )

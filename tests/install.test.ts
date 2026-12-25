@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import manifest from '@/app/manifest'
 import { deviceOf } from '@/lib/install'
 // Demandé : « la PWA à installer sur son téléphone et son ordinateur ».
 describe('install', () => {
@@ -13,8 +13,10 @@ describe('install', () => {
     expect(deviceOf('Mozilla/5.0 (Windows NT 10.0; rv:140.0) Gecko/20100101 Firefox/140.0')).toBe('firefox')
   })
   it('has what a browser asks for before it offers to install', () => {
-    const m = JSON.parse(readFileSync('public/manifest.webmanifest', 'utf8'))
-    expect(m).toMatchObject({ display: 'standalone', scope: '/' })
-    for (const s of ['192x192', '512x512']) expect(m.icons.some((i: { sizes: string }) => i.sizes === s)).toBe(true)
+    const m = manifest()
+    expect(m).toMatchObject({ id: '/', display: 'standalone', scope: '/' })
+    for (const s of ['192x192', '512x512']) expect(m.icons!.some((i) => i.sizes === s)).toBe(true)
+    // Demandé : « la PWA se met à jour automatiquement, ainsi que les icônes » : une icône modifiée change d'adresse.
+    for (const i of m.icons!) expect(i.src).toMatch(/\?v=\w+$/)
   })
 })

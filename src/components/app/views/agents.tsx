@@ -1,6 +1,5 @@
 'use client'
 import Link from 'next/link'
-import { m } from 'framer-motion'
 import { ArrowLeft, Pause, Pencil, Play, Plus, Swords, Trash2 } from 'lucide-react'
 import { useMemo, useState, type FormEvent } from 'react'
 import { Sprite } from '@/components/ui/sprite'
@@ -9,8 +8,10 @@ import type { Agent, AgentInput } from '@/lib/workspace/types'
 import { useWorkspace } from '../context'
 import { compact, usd, useNow } from '../format'
 import { Title } from '../shell'
+import { Tutorial } from '../tutorial'
 import { Step } from '../trace'
-import { Empty, Field, Modal, Ring, scoreTone } from '../ui'
+import { Dial, Empty, Field, Modal, Ring } from '../ui'
+import { ConnectPanel } from './connect'
 import { WebhookPanel } from './webhook'
 
 export function Agents() {
@@ -20,12 +21,13 @@ export function Agents() {
   return (
     <>
       <Title lead={t('Each agent has its tools, its ceilings and its own switch.', 'Chaque agent a ses outils, ses plafonds et son propre interrupteur.')} action={w.canWrite && <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}><Plus size={19} />{t('New agent', 'Nouvel agent')}</button>}>Agents</Title>
+      <Tutorial course="agents" onDone={() => { if (w.canWrite) setCreating(true) }} />
       {snap.agents.length ? (
         <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {snap.agents.map((a) => (
             <li key={a.id}>
               <article className={`card card-live flex h-full flex-col p-6 ${a.status === 'paused' ? 'ring-4 ring-risk/15' : ''}`}>
-                <div className="flex items-start justify-between"><Sprite id={a.character} size={70} live={a.status === 'active'} className={`hop ${a.status === 'paused' ? 'opacity-60 grayscale' : ''}`} /><span className="num text-4xl leading-none" style={{ color: scoreTone(a.score) }} title={t('Robustness score', 'Score de robustesse')}>{a.score ?? '?'}</span></div>
+                <div className="flex items-start justify-between"><Sprite id={a.character} size={70} live={a.status === 'active'} className={`hop ${a.status === 'paused' ? 'opacity-60 grayscale' : ''}`} /><span className="relative z-10"><Ring lang={lang} score={a.score} size={72} label={t('Robustness', 'Robustesse')} /></span></div>
                 <h2 className="mt-4 text-2xl font-bold tracking-tight"><Link href={w.to(`agents/${a.slug}`)} className="after:absolute after:inset-0 after:rounded-[28px]">{a.name}</Link></h2>
                 <p className="mt-1 line-clamp-2 text-soft">{a.purpose || a.slug}</p>
                 <dl className="mt-auto grid grid-cols-3 gap-2 pt-5 text-sm"><div><dt className="text-faint">{t('Requests', 'Requêtes')}</dt><dd className="num text-lg">{compact(lang)(a.today.requests)}</dd></div><div><dt className="text-faint">{t('Stopped', 'Arrêtées')}</dt><dd className="num text-lg text-risk">{compact(lang)(a.today.stopped)}</dd></div><div><dt className="text-faint">{t('Cost', 'Coût')}</dt><dd className="num text-lg">{usd(lang)(a.today.cost_usd)}</dd></div></dl>
@@ -76,10 +78,11 @@ export function AgentDetail({ slug }: { slug: string }) {
         <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
           <Sprite id={a.character} size={104} live={a.status === 'active'} className={a.status === 'paused' ? 'opacity-60 grayscale' : ''} />
           <div className="min-w-0 flex-1"><h1 className="text-[clamp(2rem,5vw,3.2rem)]">{a.name}</h1><p className="mt-2 text-soft sm:text-lg">{a.purpose}</p><p className="mt-2 flex flex-wrap gap-2"><code className="chip code">{a.slug}</code>{a.model && <span className="chip">{a.model}</span>}</p></div>
-          <Ring score={a.score} size={112} label={t('Robustness', 'Robustesse')} />
+          <Ring lang={lang} score={a.score} size={128} label={t('Robustness', 'Robustesse')} />
         </div>
         <div className="mt-6 flex flex-wrap items-center gap-2"><div className="mr-auto min-w-56"><StatusButton agent={a} /></div><Link href={`${w.to('dojo')}?agent=${a.slug}`} className="btn btn-quiet btn-sm"><Swords size={17} />{t('Test', 'Tester')}</Link>{w.canWrite && <button type="button" onClick={() => setEditing(true)} className="btn btn-quiet btn-sm"><Pencil size={16} />{t('Edit', 'Modifier')}</button>}{w.canAdmin && <button type="button" onClick={() => setRemoving(true)} className="btn btn-ghost btn-sm" aria-label={t('Delete this agent', 'Supprimer cet agent')}><Trash2 size={18} /></button>}</div>
       </section>
+      {w.mode === 'live' && <ConnectPanel key={a.id} agent={a} last={traces[0]?.created_at ?? null} />}
       <div className="mt-5 grid items-start gap-5 lg:grid-cols-[1.4fr_1fr]">
         <section className="card p-5 sm:p-7" aria-labelledby="runs"><h2 id="runs" className="text-2xl font-bold tracking-tight">{t('Step by step', 'Pas à pas')}</h2>
           {runs.length ? <div className="mt-5 space-y-7">{runs.map(([run, list]) => <div key={run || 'none'}><h3 className="mb-3 text-sm font-semibold text-faint">{run ? <>{t('Run', 'Exécution')} <code className="code">{run}</code></> : t('Without a run', 'Hors exécution')}</h3><ul>{list.map((x, i) => <Step key={x.id} trace={x} now={now} last={i === list.length - 1} />)}</ul></div>)}</div> : <p className="py-10 text-center text-soft">{t('Nothing yet. Connect this agent with a key, then send a message.', 'Rien pour le moment. Connectez cet agent avec une clé, puis envoyez un message.')}</p>}
@@ -87,7 +90,7 @@ export function AgentDetail({ slug }: { slug: string }) {
         <div className="space-y-5">
           <section className="card p-6" aria-labelledby="caps"><div className="flex items-center gap-3"><Sprite id="ume" size={44} /><h2 id="caps" className="text-xl font-bold tracking-tight">{t('Ceilings', 'Plafonds')}</h2></div>
             <dl className="mt-4 space-y-2">{caps.map(([k, v]) => <div key={k} className="flex justify-between gap-3"><dt className="text-soft">{k}</dt><dd className={v ? 'num' : 'font-semibold text-warn'}>{v || t('No limit', 'Aucune limite')}</dd></div>)}</dl>
-            {spent !== null && <div className="mt-4"><div className="h-2.5 overflow-hidden rounded-full bg-sunken" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(spent * 100)} aria-label={t('Daily budget used', 'Budget quotidien utilisé')}><m.div className={`h-full rounded-full ${spent > 0.8 ? 'bg-risk' : 'bg-brand'}`} initial={{ width: 0 }} animate={{ width: `${Math.max(2, spent * 100)}%` }} /></div><p className="mt-2 text-sm text-soft">{usd(lang)(a.today.cost_usd)} {t('spent today', 'dépensés aujourd\'hui')}</p></div>}
+            {spent !== null && <div className="mt-5 flex items-center gap-4 rounded-3xl bg-canvas p-4"><Dial value={Math.round(spent * 100)} suffix="%" size={92} color={spent > 0.8 ? '#e11d48' : spent > 0.5 ? '#d97706' : '#7c3aed'} label={t('Daily budget used', 'Budget quotidien utilisé')} meaning={spent > 0.8 ? t('Almost out', 'Presque fini') : t('Fine', 'Correct')} marks={[50, 80]} /><p className="text-sm text-soft"><b className="num block text-xl text-ink">{usd(lang)(a.today.cost_usd)}</b>{t('spent today', 'dépensés aujourd\'hui')}</p></div>}
             {caps.some(([, v]) => !v) && <p className="mt-4 rounded-2xl bg-warn-soft px-4 py-3 text-sm font-semibold text-warn">{t('A loop cannot be cut on a limit that does not exist.', 'Une boucle ne peut pas être coupée sur une limite qui n\'existe pas.')}</p>}
           </section>
           <section className="card p-6" aria-labelledby="tools"><h2 id="tools" className="text-xl font-bold tracking-tight">{t('Allowed tools', 'Outils autorisés')}</h2>{a.allowed_tools.length ? <ul className="mt-4 flex flex-wrap gap-2">{a.allowed_tools.map((x) => <li key={x} className="chip code">{x}</li>)}</ul> : <p className="mt-3 rounded-2xl bg-warn-soft px-4 py-3 text-sm font-semibold text-warn">{t('No list declared: the guard cannot refuse an unknown tool.', 'Aucune liste déclarée : le garde ne peut pas refuser un outil inconnu.')}</p>}</section>
