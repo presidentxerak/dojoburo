@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { ArrowRight, Check, ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { useState } from 'react'
 import { Art, Sprite } from '@/components/ui/sprite'
+import { InstallButton } from '@/components/ui/install-button'
 import { POSTURE } from '@/content/labels'
 import { postureFrom } from '@/engine/posture'
 import { FOE_OF } from '@/game/places'
@@ -105,6 +106,11 @@ export function Overview() {
           {snap.traces.length && !picks.length ? <p className="rounded-2xl bg-canvas px-5 py-4 text-soft">{t('The details of this moment are no longer on this page.', 'Le détail de ce moment n\'est plus sur cette page.')}</p> : snap.traces.length ? <ul className="min-h-96">{picks.slice(0, 6).map((x, i, l) => <Step key={x.id} trace={x} now={now} last={i === l.length - 1} who={snap.agents.find((a) => a.id === x.agent_id)?.name} />)}</ul> : <div className="flex flex-col items-center py-8 text-center"><Sprite id="nao" size={72} /><p className="mt-3 max-w-xs text-soft">{t('The first request of an agent will appear here within a second.', 'La première requête d\'un agent apparaîtra ici en une seconde.')}</p></div>}
         </section>
       </div>
+
+      <section className="card mt-5 flex flex-col gap-5 p-6 sm:flex-row sm:items-center lg:hidden [@media(display-mode:standalone)]:hidden" aria-labelledby="install">
+        <div className="flex min-w-0 flex-1 items-center gap-4"><Sprite id="haru" size={56} /><div><h2 id="install" className="text-xl font-bold">{t('Dojoburo on your phone', 'Dojoburo sur votre téléphone')}</h2><p className="text-soft">{t('One tap away, in its own window.', 'À portée de pouce, dans sa propre fenêtre.')}</p></div></div>
+        <InstallButton lang={lang} />
+      </section>
     </>
   )
 }

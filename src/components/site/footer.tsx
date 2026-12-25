@@ -24,7 +24,7 @@ export function Footer({ lang }: { lang: Lang }) {
           <div>
             <p className="flex items-center gap-2 text-xl font-black tracking-tight"><Logo size={36} className="text-brand" />dojoburo</p>
             <p className="mt-3 max-w-xs text-soft">{t('Firewall for the agentic era.', 'Le pare-feu de l\'ère des agents.')}</p>
-            <InstallButton lang={lang} className="mt-5 block" />
+            <InstallButton lang={lang} className="mt-5 w-fit" />
           </div>
           {groups.map(([title, links]) => (
             <nav key={title} aria-label={title}>
