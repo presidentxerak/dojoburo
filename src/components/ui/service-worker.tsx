@@ -1,5 +1,6 @@
 'use client'
 import { useEffect } from 'react'
+import '@/lib/install'
 
 export function ServiceWorker() {
   useEffect(() => {

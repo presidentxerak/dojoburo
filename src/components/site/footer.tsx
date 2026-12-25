@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { Art, Sprite } from '@/components/ui/sprite'
+import { InstallButton } from '@/components/ui/install-button'
 import { Logo } from '@/components/ui/logo'
 import { href, tr, type Lang } from '@/lib/i18n'
 import { TRAP } from '@/lib/shield'
@@ -23,6 +24,7 @@ export function Footer({ lang }: { lang: Lang }) {
           <div>
             <p className="flex items-center gap-2 text-xl font-black tracking-tight"><Logo size={36} className="text-brand" />dojoburo</p>
             <p className="mt-3 max-w-xs text-soft">{t('Firewall for the agentic era.', 'Le pare-feu de l\'ère des agents.')}</p>
+            <InstallButton lang={lang} className="mt-5 block" />
           </div>
           {groups.map(([title, links]) => (
             <nav key={title} aria-label={title}>
