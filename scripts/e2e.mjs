@@ -222,6 +222,13 @@ try {
   const many = []; for (let i = 0; i < 11; i++) many.push(await knock({ 'x-reveal': '1', origin: APP, 'x-real-ip': '203.0.113.77' }))
   ok('nobody collects them in a loop', many[0] === 200 && many.at(-1) === 429, many)
 
+  /* ---- install */
+  await p.goto(`${APP}/fr`); const button = p.locator('footer').getByRole('button', { name: 'Installer l\'app' })
+  await button.click(); await p.getByRole('heading', { name: 'Installer Dojoburo' }).waitFor(); await p.getByRole('button', { name: 'Fermer' }).click(); await p.locator('dialog').waitFor({ state: 'detached' })
+  ok('without an offer from the browser, the steps are shown', true)
+  await p.evaluate(() => { const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = async () => { window.asked = (window.asked ?? 0) + 1 }; e.userChoice = Promise.resolve({ outcome: 'accepted' }); window.dispatchEvent(e) })
+  await button.click(); ok('with one, the browser asks at once', await p.evaluate(() => window.asked) === 1 && (await p.locator('dialog').count()) === 0)
+
   /* ---- the shield */
   const from = (path, ip) => fetch(`${APP}${path}`, { headers: { 'x-real-ip': ip, accept: 'text/html', 'user-agent': UA } }).then((r) => r.status)
   for (const path of ['/.env', '/wp-login.php', '/.git/config']) await from(path, '203.0.113.50')

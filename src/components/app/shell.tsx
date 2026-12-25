@@ -5,6 +5,7 @@ import { AnimatePresence, m } from 'framer-motion'
 import { Activity, Bell, ChevronsUpDown, House, LogOut, OctagonX, Play, Settings, ShieldCheck, Swords, Bot, WifiOff } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Logo } from '@/components/ui/logo'
+import { InstallButton } from '@/components/ui/install-button'
 import { LangSwitch } from '@/components/ui/lang-switch'
 import { Sprite } from '@/components/ui/sprite'
 import { POSTURE } from '@/content/labels'
@@ -45,7 +46,7 @@ export function Shell({ children, onSwitch, onSignOut }: { children: ReactNode; 
         <Link href={href(lang, '/')} className="mb-4 flex items-center gap-2 px-2 pt-1" aria-label={t('Dojoburo, home', 'Dojoburo, accueil')}><Logo size={34} className="text-brand" /><span className="text-xl font-black tracking-tight">dojoburo</span></Link>
         <Picker onSwitch={onSwitch} />
         <nav className="mt-4 flex flex-col gap-1" aria-label={t('Workspace', 'Espace')}>{items.map(Nav)}<span className="my-2 h-px" />{more.map(Nav)}</nav>
-        <div className="mt-auto flex items-center justify-between px-1"><LangSwitch lang={lang} />{onSignOut && <button type="button" onClick={onSignOut} className="btn btn-ghost btn-sm !px-3" aria-label={t('Sign out', 'Se déconnecter')}><LogOut size={18} /></button>}</div>
+        <div className="mt-auto flex items-center justify-between px-1"><LangSwitch lang={lang} /><InstallButton lang={lang} compact />{onSignOut && <button type="button" onClick={onSignOut} className="btn btn-ghost btn-sm !px-3" aria-label={t('Sign out', 'Se déconnecter')}><LogOut size={18} /></button>}</div>
       </aside>
 
       {/* ------------------------------------------------------- top bar */}

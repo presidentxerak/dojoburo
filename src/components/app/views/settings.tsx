@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from
 import { confirmFactor, removeFactor, setPassword, signOutEverywhere, startFactor } from '@/app/actions/account'
 import { cancelInvite, createKey, deleteWorkspace, getSettings, invite, renameWorkspace, revokeKey, setMember, type SettingsData } from '@/app/actions/workspace'
 import { CopyButton } from '@/components/ui/code'
+import { InstallButton } from '@/components/ui/install-button'
 import { LangSwitch } from '@/components/ui/lang-switch'
 import { Sprite } from '@/components/ui/sprite'
 import { PLANS } from '@/content/plans'
@@ -24,7 +25,7 @@ export function SettingsView() {
   const w = useWorkspace()
   const { t, lang } = w
   if (w.mode === 'demo') return (
-    <><Title>{t('Settings', 'Réglages')}</Title><section className="card flex flex-col items-center p-8 text-center sm:p-12"><Sprite id="haru" size={96} /><h2 className="mt-5 text-3xl">{t('Your keys, your team, your rules', 'Vos clés, votre équipe, vos règles')}</h2><p className="mt-3 max-w-lg text-soft">{t('In a real workspace, this is where you create API keys, invite your team, turn on the second factor and read the audit log.', 'Dans un vrai espace, c\'est ici que vous créez les clés API, invitez votre équipe, activez le second facteur et lisez le journal d\'audit.')}</p><Link href={href(lang, '/login')} className="btn btn-primary mt-7">{t('Create my workspace', 'Créer mon espace')}</Link><div className="mt-7 lg:hidden"><LangSwitch lang={lang} /></div></section></>
+    <><Title>{t('Settings', 'Réglages')}</Title><section className="card flex flex-col items-center p-8 text-center sm:p-12"><Sprite id="haru" size={96} /><h2 className="mt-5 text-3xl">{t('Your keys, your team, your rules', 'Vos clés, votre équipe, vos règles')}</h2><p className="mt-3 max-w-lg text-soft">{t('In a real workspace, this is where you create API keys, invite your team, turn on the second factor and read the audit log.', 'Dans un vrai espace, c\'est ici que vous créez les clés API, invitez votre équipe, activez le second facteur et lisez le journal d\'audit.')}</p><Link href={href(lang, '/login')} className="btn btn-primary mt-7">{t('Create my workspace', 'Créer mon espace')}</Link><div className="mt-7 lg:hidden"><LangSwitch lang={lang} /><InstallButton lang={lang} /></div></section></>
   )
   return <LiveSettings />
 }
