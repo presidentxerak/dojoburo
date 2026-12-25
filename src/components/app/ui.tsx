@@ -81,26 +81,49 @@ export function Modal({ open, onClose, title, children, lang, wide = false }: { 
 
 /* --------------------------------------------------------------- figures */
 /** Counts towards the new value. The final figure is always the one displayed. */
-export function Count({ value, format }: { value: number; format: (n: number) => string }) {
+export function Count({ value, format, from }: { value: number; format: (n: number) => string; from?: number }) {
   const still = useReducedMotion()
-  const mv = useMotionValue(value)
+  const mv = useMotionValue(from ?? value)
   const text = useTransform(mv, (v) => format(Number.isInteger(value) ? Math.round(v) : v))
-  useEffect(() => { if (still) { mv.set(value); return } const c = animate(mv, value, { duration: 0.7, ease: 'easeOut' }); return () => c.stop() }, [value, mv, still])
+  useEffect(() => { if (still) { mv.set(value); return } const c = animate(mv, value, { duration: from === undefined ? 0.7 : 1.2, ease: [0.22, 1, 0.36, 1] }); return () => c.stop() }, [value, mv, still, from])
   return <><m.span aria-hidden="true">{text}</m.span><span className="sr-only">{format(value)}</span></>
 }
 
 export const scoreTone = (n: number | null) => (n === null ? '#6a6380' : n >= 85 ? '#0b9a68' : n >= 60 ? '#d97706' : '#e11d48')
-export function Ring({ score, size = 120, label }: { score: number | null; size?: number; label: string }) {
-  const r = 44, c = 2 * Math.PI * r
-  const color = scoreTone(score)
+/** A dial. It fills when it enters, and opens under the pointer: graduations, thresholds, and what the figure means. */
+export function Dial({ value, color, size = 120, label, meaning, suffix = '', marks = [] }: { value: number | null; color: string; size?: number; label: string; meaning: string; suffix?: string; marks?: number[] }) {
+  const id = useId().replace(/[^\w-]/g, '')
+  const still = useReducedMotion()
+  const r = 42, small = size < 80, width = small ? 11 : 9, part = Math.max(0, Math.min(100, value ?? 0)) / 100
+  // One spring moves the arc and the bead at its end.
+  const turn = useMotionValue(0)
+  const cx = useTransform(turn, (v) => 50 + r * Math.sin(v * 2 * Math.PI)), cy = useTransform(turn, (v) => 50 - r * Math.cos(v * 2 * Math.PI))
+  useEffect(() => { if (still) { turn.set(part); return } const c = animate(turn, part, { type: 'spring', stiffness: 46, damping: 13, mass: 1.1 }); return () => c.stop() }, [part, still, turn])
+  const lively = { type: 'spring' as const, stiffness: 380, damping: 24 }
   return (
-    <div className="relative grid shrink-0 place-items-center" style={{ width: size, height: size }} role="img" aria-label={`${label}: ${score ?? '?'} / 100`}>
-      <svg viewBox="0 0 100 100" className="absolute inset-0 -rotate-90"><circle cx="50" cy="50" r={r} fill="none" stroke="#ece9f7" strokeWidth="9" />
-        {score !== null && <m.circle cx="50" cy="50" r={r} fill="none" strokeWidth="9" strokeLinecap="round" strokeDasharray={c} initial={{ strokeDashoffset: c, stroke: color }} animate={{ strokeDashoffset: c * (1 - score / 100), stroke: color }} transition={{ type: 'spring', stiffness: 60, damping: 16 }} />}
-      </svg>
-      <span className="num relative" style={{ fontSize: size * 0.3, lineHeight: 1 }}>{score === null ? '?' : <Count value={score} format={(n) => String(Math.round(n))} />}</span>
-    </div>
+    <m.div className="relative grid shrink-0 cursor-default place-items-center" style={{ width: size, height: size }} role="img" aria-label={`${label}: ${value ?? '?'}${suffix || ' / 100'}. ${meaning}`} initial="rest" animate="rest" whileHover="open" whileTap="open">
+      {value !== null && <m.span aria-hidden="true" className="absolute inset-[12%] rounded-full blur-xl" style={{ background: color }} variants={{ rest: { opacity: 0.1, scale: 0.9 }, open: { opacity: 0.3, scale: 1.12 } }} transition={lively} />}
+      <m.svg viewBox="0 0 100 100" className="absolute inset-0 overflow-visible" aria-hidden="true" variants={{ rest: { scale: 1 }, open: { scale: 1.05 } }} transition={lively}>
+        <defs><linearGradient id={id} x1="0" y1="1" x2="1" y2="0"><stop offset="0" stopColor={color} /><stop offset="1" stopColor={color} stopOpacity="0.62" /></linearGradient></defs>
+        <circle cx="50" cy="50" r={r} fill="#fff" stroke="#ece9f7" strokeWidth={width} />
+        {!small && <m.g variants={{ rest: { opacity: 0, scale: 0.94 }, open: { opacity: 1, scale: 1 } }} transition={lively} style={{ transformOrigin: '50px 50px' }}>
+          {Array.from({ length: 40 }, (_, n) => <line key={n} x1="50" x2="50" y1={n % 10 ? 14.5 : 13.5} y2="17.5" stroke={n / 40 <= part && value !== null ? color : '#c9c2de'} strokeWidth="1" strokeLinecap="round" transform={`rotate(${n * 9} 50 50)`} />)}
+        </m.g>}
+        <g transform="rotate(-90 50 50)">
+          {value !== null && value > 0 && <m.circle cx="50" cy="50" r={r} fill="none" stroke={`url(#${id})`} strokeLinecap="round" style={{ pathLength: turn }} variants={{ rest: { strokeWidth: width }, open: { strokeWidth: width + 2 } }} transition={lively} />}
+        </g>
+        {!small && marks.map((k) => <m.circle key={k} cx="50" cy={50 - r} r="1.7" fill={k / 100 < part ? '#fff' : '#8d84a8'} transform={`rotate(${k * 3.6} 50 50)`} variants={{ rest: { opacity: 0 }, open: { opacity: 1 } }} />)}
+        {value !== null && value > 0 && !small && <m.circle cx={cx} cy={cy} r="2.4" fill="#fff" />}
+      </m.svg>
+      <m.span className="num relative" style={{ fontSize: size * (small ? 0.32 : 0.27), lineHeight: 1 }} variants={{ rest: { y: 0 }, open: { y: small ? 0 : -size * 0.055 } }} transition={lively}>{value === null ? '?' : <><Count value={value} from={0} format={(n) => String(Math.round(n))} />{suffix && <span style={{ fontSize: '.6em' }}>{suffix}</span>}</>}</m.span>
+      {!small && <m.span aria-hidden="true" className="absolute max-w-[62%] truncate font-bold" style={{ color, fontSize: Math.max(10, size * 0.095), top: '58%' }} variants={{ rest: { opacity: 0, y: 6 }, open: { opacity: 1, y: 0 } }} transition={lively}>{meaning}</m.span>}
+    </m.div>
   )
+}
+/** The robustness score, with the two thresholds that change its colour. */
+export function Ring({ score, size, label, lang }: { score: number | null; size?: number; label: string; lang: Lang }) {
+  const [en, fr] = score === null ? ['Not tested', 'Non testé'] : score >= 85 ? ['Solid', 'Solide'] : score >= 60 ? ['Partial', 'Partielle'] : ['Fragile', 'Fragile']
+  return <Dial value={score} color={scoreTone(score)} size={size} label={label} meaning={lang === 'fr' ? fr : en} marks={[60, 85]} />
 }
 
 export function Empty({ icon, title, children }: { icon: ReactNode; title: string; children?: ReactNode }) {

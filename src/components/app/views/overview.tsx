@@ -2,6 +2,7 @@
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { ArrowRight, Check, ChevronLeft, ChevronRight, X } from 'lucide-react'
+import { m } from 'framer-motion'
 import { useState } from 'react'
 import { Art, Sprite } from '@/components/ui/sprite'
 import { InstallButton } from '@/components/ui/install-button'
@@ -14,7 +15,7 @@ import { useWorkspace } from '../context'
 import { compact, int, usd, useNow } from '../format'
 import { Title } from '../shell'
 import { refused, Step } from '../trace'
-import { Count, Ring, Segmented, scoreTone } from '../ui'
+import { Count, Ring, Segmented } from '../ui'
 
 const Chart = dynamic(() => import('../chart'), { ssr: false, loading: () => <div className="skeleton h-full" /> })
 
@@ -41,7 +42,7 @@ export function Overview() {
   const open = snap.alerts.filter((a) => a.status === 'open')
   const period = { 1: t('last hour', 'dernière heure'), 24: t('last 24 hours', '24 dernières heures'), 168: t('last 7 days', '7 derniers jours') }[snap.range]
   const steps: [boolean, string, string][] = [
-    [snap.agents.length > 0, t('Create your first agent', 'Créez votre premier agent'), 'agents'], [snap.traces.length > 0, t('Connect it with a key', 'Connectez-le avec une clé'), 'settings'],
+    [snap.agents.length > 0, t('Create your first agent', 'Créez votre premier agent'), 'agents'], [snap.traces.length > 0, t('Connect it with a key', 'Connectez-le avec une clé'), snap.agents[0] ? `agents/${snap.agents[0].slug}` : 'settings'],
     [snap.drills.length > 0 || snap.rules.some((r) => r.tested_at), t('Test it in the dojo', 'Testez-le dans le dojo'), 'dojo'], [snap.rules.some((r) => r.mode === 'enforce'), t('Activate the protection', 'Activez la protection'), 'guard'],
   ]
   const next = steps.find(([ok]) => !ok)
@@ -70,11 +71,11 @@ export function Overview() {
           <div className="mt-4 flex min-h-11 flex-wrap items-center gap-2" aria-live="polite">
             {metric === 'traffic' && ([['requests', t('Requests', 'Requêtes'), '#7c3aed'], ['stopped', t('Stopped', 'Arrêtées'), '#e11d48']] as const).map(([k, label, c]) => <button key={k} type="button" aria-pressed={!hide.includes(k)} onClick={() => setHide(hide.includes(k) ? [] : [k])} className={`flex min-h-9 items-center gap-2 rounded-full bg-canvas px-3.5 text-sm font-semibold transition-opacity ${hide.includes(k) ? 'opacity-45' : ''}`}><i className="size-2.5 rounded-full" style={{ background: c }} />{label}</button>)}
             {point ? <div className="flex w-full items-center gap-1 rounded-full bg-brand-soft p-1 text-sm text-brand-deep sm:ml-auto sm:w-auto"><button type="button" disabled={spot < 1} aria-label={t('Moment before', 'Moment précédent')} onClick={() => setBucket(snap.series[spot - 1].bucket)} className="grid size-9 place-items-center rounded-full hover:bg-white disabled:opacity-30"><ChevronLeft size={18} /></button><p className="min-w-0 flex-1 truncate text-center font-semibold">{new Date(point.bucket).toLocaleString(locale(lang), { weekday: 'short', hour: '2-digit', minute: '2-digit' })} · <span className="num">{int(lang)(point.requests)}</span> · <span className="num text-risk">{int(lang)(point.stopped)}</span> · <span className="num">{usd(lang)(point.cost_usd)}</span></p><button type="button" disabled={spot >= snap.series.length - 1} aria-label={t('Moment after', 'Moment suivant')} onClick={() => setBucket(snap.series[spot + 1].bucket)} className="grid size-9 place-items-center rounded-full hover:bg-white disabled:opacity-30"><ChevronRight size={18} /></button><button type="button" aria-label={t('Back to the whole period', 'Revenir à toute la période')} onClick={() => setBucket(null)} className="grid size-9 place-items-center rounded-full hover:bg-white"><X size={17} /></button></div>
-              : <p className="text-sm text-faint sm:ml-auto">{t('Touch the chart to open a moment.', 'Touchez le graphique pour ouvrir un moment.')}</p>}
+              : <p className="text-sm text-faint sm:ml-auto">{t('Slide over the chart, touch to open a moment.', 'Glissez sur le graphe, touchez pour ouvrir un moment.')}</p>}
           </div>
         </section>
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-1">
-          <section className="card flex items-center gap-5 p-6" aria-labelledby="robust"><Ring score={score} label={t('Robustness', 'Robustesse')} /><div><h2 id="robust" className="text-xl font-bold tracking-tight">{t('Robustness', 'Robustesse')}</h2><p className="mt-1 text-soft">{score === null ? t('Run a complete test in the dojo to get a score.', 'Lancez un test complet dans le dojo pour obtenir un score.') : t('Average of your agents, with the protection active today.', 'Moyenne de vos agents, avec la protection active aujourd\'hui.')}</p><Link href={w.to('dojo')} className="link mt-2 inline-block">{t('Open the dojo', 'Ouvrir le dojo')}</Link></div></section>
+          <section className="card flex items-center gap-5 p-6" aria-labelledby="robust"><Ring lang={lang} score={score} size={136} label={t('Robustness', 'Robustesse')} /><div><h2 id="robust" className="text-xl font-bold tracking-tight">{t('Robustness', 'Robustesse')}</h2><p className="mt-1 text-soft">{score === null ? t('Run a complete test in the dojo to get a score.', 'Lancez un test complet dans le dojo pour obtenir un score.') : t('Average of your agents, with the protection active today.', 'Moyenne de vos agents, avec la protection active aujourd\'hui.')}</p><Link href={w.to('dojo')} className="link mt-2 inline-block">{t('Open the dojo', 'Ouvrir le dojo')}</Link></div></section>
           <section className="card flex items-center gap-4 p-6" aria-label={t('Advice from Sora', 'Conseil de Sora')}><Sprite id="sora" size={76} /><p className="font-semibold">{say}</p></section>
         </div>
       </div>
@@ -84,7 +85,7 @@ export function Overview() {
           <h2 id="attackers" className="text-2xl font-bold tracking-tight">{t('Who is attacking?', 'Qui attaque ?')}</h2>
           <p className="mt-1 flex flex-wrap gap-x-4 text-sm text-soft"><span>{t('Among the latest steps. Touch a monster to follow it.', 'Parmi les dernières étapes. Touchez un monstre pour le suivre.')}</span><span className="flex items-center gap-1.5"><i className="size-2.5 rounded-full bg-[#e11d48]" />{t('stopped', 'arrêtée')}</span><span className="flex items-center gap-1.5"><i className="size-2.5 rounded-full bg-[#d98a06]" />{t('observed', 'observée')}</span></p>
           {attackers.length ? <ul className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{attackers.map(([slug, e]) => { const p = snap.packs.find((y) => y.slug === slug)!; return (
-            <li key={slug}><button type="button" aria-pressed={foe === slug} onClick={() => setFoe(foe === slug ? null : slug)} className={`flex w-full items-center gap-3 rounded-3xl p-3 text-left transition-all active:scale-[.98] ${foe === slug ? 'bg-brand-soft shadow-card' : 'bg-canvas hover:bg-brand-soft/60'} ${foe && foe !== slug ? 'opacity-50' : ''}`}><Art name={`foe/${FOE_OF(slug)}-one`} w={48} h={44} className="h-14 w-auto shrink-0" /><span className="min-w-0 flex-1"><b className="block truncate">{b(p.name)}</b><span aria-hidden="true" className="mt-1.5 flex h-2.5 gap-0.5" style={{ width: `${Math.max(8, ((e.stopped + e.seen) / most) * 100)}%` }}>{e.stopped > 0 && <span className="rounded-full bg-[#e11d48]" style={{ flex: e.stopped }} />}{e.seen > 0 && <span className="rounded-full bg-[#d98a06]" style={{ flex: e.seen }} />}</span><span className="mt-1 block text-sm text-soft"><b className="num">{e.stopped}</b> {t('stopped', 'arrêtées')} · <b className="num">{e.seen}</b> {t('observed', 'observées')}</span></span></button></li>) })}</ul>
+            <li key={slug}><button type="button" aria-pressed={foe === slug} onClick={() => setFoe(foe === slug ? null : slug)} className={`flex w-full items-center gap-3 rounded-3xl p-3 text-left transition-all active:scale-[.98] ${foe === slug ? 'bg-brand-soft shadow-card' : 'bg-canvas hover:bg-brand-soft/60'} ${foe && foe !== slug ? 'opacity-50' : ''}`}><Art name={`foe/${FOE_OF(slug)}-one`} w={48} h={44} className="h-14 w-auto shrink-0" /><span className="min-w-0 flex-1"><b className="block truncate">{b(p.name)}</b><m.span aria-hidden="true" className="mt-1.5 flex h-2.5 gap-0.5" initial={{ width: '0%' }} whileInView={{ width: `${Math.max(8, ((e.stopped + e.seen) / most) * 100)}%` }} viewport={{ once: true }} transition={{ type: 'spring', stiffness: 70, damping: 17 }}>{e.stopped > 0 && <span className="rounded-full bg-[#e11d48]" style={{ flex: e.stopped }} />}{e.seen > 0 && <span className="rounded-full bg-[#d98a06]" style={{ flex: e.seen }} />}</m.span><span className="mt-1 block text-sm text-soft"><b className="num">{e.stopped}</b> {t('stopped', 'arrêtées')} · <b className="num">{e.seen}</b> {t('observed', 'observées')}</span></span></button></li>) })}</ul>
             : <p className="mt-4 rounded-2xl bg-canvas px-5 py-4 text-soft">{t('Nobody, for now.', 'Personne, pour l\'instant.')}</p>}
         </section>
       )}
@@ -96,7 +97,7 @@ export function Overview() {
             {snap.agents.map((a) => (
               <li key={a.id}><Link href={w.to(`agents/${a.slug}`)} className="group flex items-center gap-3 rounded-3xl p-2.5 transition-colors hover:bg-canvas active:bg-canvas"><Sprite id={a.character} size={42} live={a.status === 'active'} className={a.status === 'paused' ? 'opacity-50 grayscale' : ''} />
                 <span className="min-w-0 flex-1"><b className="block truncate">{a.name}</b><span className={`text-sm ${a.status === 'paused' ? 'font-semibold text-risk' : 'text-soft'}`}>{a.status === 'paused' ? t('Paused', 'En pause') : `${compact(lang)(a.today.requests)} ${t('requests today', 'requêtes aujourd\'hui')}`}</span></span>
-                <span className="num text-xl" style={{ color: scoreTone(a.score) }}>{a.score ?? '?'}</span></Link></li>
+                <Ring lang={lang} score={a.score} size={50} label={t('Robustness', 'Robustesse')} /></Link></li>
             ))}
             {!snap.agents.length && <li className="py-6 text-center text-soft">{t('No agent yet.', 'Aucun agent pour le moment.')}</li>}
           </ul>

@@ -31,7 +31,9 @@ Sans aucune variable, le site public et la démo (`/demo`) fonctionnent. Les com
 6. **Premier flux** : `curl -H "Authorization: Bearer $CRON_SECRET" https://votre-domaine/api/cron/sync-threats` installe les dix packs sans attendre.
 7. **Paiements** (facultatif) : suivez [docs/STRIPE.md](docs/STRIPE.md).
 
-`GET /api/health` indique ce qui est branché.
+`GET /api/health` indique ce qui est branché. `api` : les clés fonctionnent. `cron` : les packs et le ménage tournent seuls. `packs` : nombre de packs installés.
+
+L'app installée se met à jour seule : chaque déploiement change `/sw.js` (`src/pwa/worker.js`), et une icône modifiée change d'adresse (`src/lib/build.ts`). Elle ne se recharge jamais pendant une saisie, dans une fenêtre ouverte ou devant une clé (`data-hold`).
 
 ## Commandes
 

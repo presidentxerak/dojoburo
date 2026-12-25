@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import type { ReactNode } from 'react'
 import { Motion } from '@/components/ui/motion'
 import { ServiceWorker } from '@/components/ui/service-worker'
+import { icon } from '@/lib/build'
 import { SITE_URL } from '@/lib/env'
 import { isLang, LangParams, tr } from '@/lib/i18n'
 import { NAME, SUBTITLE, TAGLINE } from '@/lib/seo'
@@ -25,7 +26,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
     description: SUBTITLE[l],
     applicationName: NAME,
     manifest: '/manifest.webmanifest',
-    icons: { icon: [{ url: '/favicon.svg', type: 'image/svg+xml' }, { url: '/favicon-96.png', sizes: '96x96', type: 'image/png' }], apple: '/apple-touch-icon.png' },
+    icons: { icon: [{ url: icon('/favicon.svg'), type: 'image/svg+xml' }, { url: icon('/favicon-96.png'), sizes: '96x96', type: 'image/png' }], apple: icon('/apple-touch-icon.png') },
     appleWebApp: { capable: true, title: NAME, statusBarStyle: 'default' },
     formatDetection: { telephone: false },
   }
@@ -39,7 +40,7 @@ export default async function RootLayout({ children, params }: { children: React
       <body>
         <a href="#main" className="btn btn-primary btn-sm fixed left-3 top-3 z-[100] -translate-y-24 focus:translate-y-0">{tr(lang)('Skip to content', 'Aller au contenu')}</a>
         <Motion>{children}</Motion>
-        <ServiceWorker />
+        <ServiceWorker lang={lang} />
       </body>
     </html>
   )

@@ -1,9 +1,11 @@
 /* Dojoburo service worker.
    Pages always come from the network: a security console must never show an old
    state as if it were current. Only versioned files and the offline page are kept. */
-const VERSION = 'dojoburo-v2'
+const VERSION = 'dojoburo-__BUILD__'
+// Files named after their content outlive a version: a page still open finds its own.
+const FILES = 'dojoburo-files'
 const OFFLINE = '/offline'
-const SHELL = [OFFLINE, '/fr/offline', '/favicon.svg', '/icons/icon-192.png', '/art/crew/rin.png', '/art/crew/sora.png', '/art/crew/sora-blink.png']
+const SHELL = [OFFLINE, '/fr/offline', '/favicon.svg', '__ICON__', '/art/crew/rin.png', '/art/crew/sora.png', '/art/crew/sora-blink.png']
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
@@ -19,7 +21,7 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
-    for (const key of await caches.keys()) if (key !== VERSION) await caches.delete(key)
+    for (const key of await caches.keys()) if (key !== VERSION && key !== FILES) await caches.delete(key)
     if (self.registration.navigationPreload) await self.registration.navigationPreload.enable()
     await self.clients.claim()
   })())
@@ -42,8 +44,8 @@ self.addEventListener('fetch', (event) => {
   // Files whose name changes with their content.
   if (url.pathname.startsWith('/_next/static/')) {
     event.respondWith((async () => {
-      const cache = await caches.open(VERSION)
-      const hit = await cache.match(request)
+      const cache = await caches.open(FILES)
+      const hit = await caches.match(request)
       if (hit) return hit
       const res = await fetch(request)
       if (res.ok) {
@@ -55,12 +57,12 @@ self.addEventListener('fetch', (event) => {
     })())
     return
   }
-  // Drawings: shown at once, refreshed behind.
-  if (/^\/(art|icons)\//.test(url.pathname) || SHELL.includes(url.pathname)) {
+  // Drawings: shown at once, checked behind with the server and not with the browser's own copy.
+  if (/^\/(art|icons)\//.test(url.pathname) || SHELL.includes(url.pathname + url.search)) {
     event.respondWith((async () => {
       const cache = await caches.open(VERSION)
       const hit = await cache.match(request)
-      const fresh = fetch(request).then((res) => { if (res.ok) cache.put(request, res.clone()); return res })
+      const fresh = fetch(request, { cache: 'no-cache' }).then((res) => { if (res.ok) cache.put(request, res.clone()); return res })
       if (hit) { event.waitUntil(fresh.catch(() => undefined)); return hit }
       return fresh
     })())

@@ -4,6 +4,7 @@
  * exact CSP, offline page. Needs `npm run build && npm start` on PORT (3000).
  */
 import { readFileSync } from 'node:fs'
+import http from 'node:http'
 import { chromium } from 'playwright-core'
 const APP = `http://localhost:${process.env.PORT ?? 3000}`
 const UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36'
@@ -40,6 +41,25 @@ const p = await c.newPage(); await p.goto(APP); await p.evaluate(() => navigator
 if (!(await p.getByRole('heading', { name: 'Vous êtes hors ligne.' }).count())) { bad++; console.log('offline page missing') }
 const m = await (await fetch(`${APP}/manifest.webmanifest`)).json()
 for (const i of [...m.icons, { src: '/favicon.ico' }]) if (!(await fetch(APP + i.src)).ok) { bad++; console.log(`icon ${i.src}`) }
+
+/* a new deployment behind an open app (asked: « il faut que la PWA se mette à jour automatiquement ») : a relay gives the worker another stamp */
+let stamp = null
+const relay = http.createServer((q, r) => { const up = http.request({ port: process.env.PORT ?? 3000, path: q.url, method: q.method, headers: { ...q.headers, 'accept-encoding': 'identity' } }, (a) => {
+  if (q.url !== '/sw.js' || !stamp) { r.writeHead(a.statusCode, a.headers); a.pipe(r); return }
+  let t = ''; a.on('data', (d) => { t += d }); a.on('end', () => { r.writeHead(200, { 'content-type': 'text/javascript', 'cache-control': 'no-cache' }); r.end(t.replace(/^const VERSION.*/m, `const VERSION = 'dojoburo-${stamp}'`)) })
+}); up.on('error', () => r.destroy()); q.pipe(up) }).listen(3100)
+try {
+  const u = await (await b.newContext({ userAgent: UA })).newPage(), site = 'http://localhost:3100'; u.setDefaultTimeout(15_000)
+  const deploy = async (v) => { stamp = v; await u.evaluate(async () => { window.old = true; await (await navigator.serviceWorker.getRegistration()).update() }) }
+  await u.goto(`${site}/demo/agents`); await u.waitForFunction(() => navigator.serviceWorker.controller); await u.reload(); await deploy('one'); await u.getByText('New version').waitFor()
+  if (!(await u.evaluate(() => window.old))) throw new Error('the page was reloaded under the reader')
+  await u.getByRole('link', { name: 'Dojo', exact: true }).first().click(); await u.waitForFunction(() => !window.old && location.pathname === '/demo/dojo')
+  await u.waitForFunction(async () => (await caches.keys()).sort().join() === 'dojoburo-files,dojoburo-one')
+  await u.goto(`${site}/demo/agents`); await u.getByRole('button', { name: 'New agent' }).click(); await u.locator('#a-name').fill('Draft'); await deploy('two'); await u.getByText('New version').waitFor({ state: 'attached' })
+  await u.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')) }); await u.waitForTimeout(600)
+  if (!(await u.evaluate(() => window.old))) throw new Error('a form being filled was lost')
+} catch (e) { bad++; console.log(`update: ${e.message.slice(0, 300)}`) }
+relay.closeAllConnections(); relay.close()
 await b.close()
-console.log(bad ? `${bad} screens to fix` : `${PAGES.length * SIZES.length} screens clean, offline page and icons present`)
+console.log(bad ? `${bad} screens to fix` : `${PAGES.length * SIZES.length} screens clean, offline page, icons and automatic update in place`)
 process.exit(bad ? 1 : 0)

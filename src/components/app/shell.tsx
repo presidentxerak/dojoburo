@@ -56,10 +56,8 @@ export function Shell({ children, onSwitch, onSignOut }: { children: ReactNode; 
           <Link href={w.to('')} className="flex min-w-0 items-center gap-2 lg:hidden"><Logo size={30} className="shrink-0 text-brand" /><span className="truncate font-bold">{snap.workspace.name}</span></Link>
           <span className={`chip hidden sm:inline-flex ${POSTURE[posture].chip}`} title={b(POSTURE[posture].hint)}><span className="size-2 rounded-full bg-current" />{b(POSTURE[posture].name)}</span>
           {!w.online && <span className="chip chip-warn"><WifiOff size={14} />{t('Offline', 'Hors ligne')}</span>}
-          {mode === 'demo' && <span className="chip chip-brand hidden md:inline-flex">{t('Demo, fictional data', 'Démo, données fictives')}</span>}
           <div className="ml-auto flex items-center gap-1">
             {more.map(([key, label, Icon]) => <Link key={key} href={w.to(key)} aria-label={key === 'alerts' && open ? `${label} (${open})` : label} className={`relative grid size-10 place-items-center rounded-full transition-all active:scale-90 lg:hidden ${view === key ? 'bg-brand-soft text-brand-deep' : 'text-soft'}`}><Icon size={20} />{key === 'alerts' && open > 0 && <span className="num absolute -right-0.5 -top-0.5 grid min-w-5 place-items-center rounded-full bg-risk px-1 text-[11px] leading-5 text-white">{open > 99 ? '99+' : open}</span>}</Link>)}
-            {mode === 'demo' && <Link href={href(lang, '/login')} className="btn btn-quiet btn-sm hidden sm:inline-flex">{t('Protect my agent', 'Protéger mon agent')}</Link>}
             <button type="button" disabled={!w.canWrite} onClick={() => setAsk(true)} className={`btn btn-sm ${killed ? 'btn-primary' : 'btn-risk'} !px-3 sm:!px-4`}>{killed ? <Play size={18} /> : <OctagonX size={18} />}<span className="hidden sm:inline">{killed ? t('Resume', 'Reprendre') : t('Stop everything', 'Tout arrêter')}</span><span className="sr-only sm:hidden">{killed ? t('Resume', 'Reprendre') : t('Stop everything', 'Tout arrêter')}</span></button>
           </div>
         </div>
@@ -68,7 +66,9 @@ export function Shell({ children, onSwitch, onSignOut }: { children: ReactNode; 
         </AnimatePresence>
       </header>
 
-      <main id="main" className="mx-auto max-w-6xl px-4 pb-[calc(7.5rem+env(safe-area-inset-bottom))] pt-6 sm:px-6 lg:px-8 lg:pb-16">{children}</main>
+      <main id="main" className="mx-auto max-w-6xl px-4 pb-[calc(7.5rem+env(safe-area-inset-bottom))] pt-6 sm:px-6 lg:px-8 lg:pb-16">
+        {mode === 'demo' && <p className="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-3xl bg-brand-soft py-2.5 pl-5 pr-2.5 text-brand-deep"><span><b>{t('Demo.', 'Démo.')}</b> {t('The agents and the figures are fictional.', 'Les agents et les chiffres sont fictifs.')}</span><Link href={href(lang, '/login')} className="btn btn-primary btn-sm">{t('Protect my real agents', 'Protéger mes vrais agents')}</Link></p>}
+        {children}</main>
 
       {/* -------------------------------------------------- phone tab bar */}
       <nav className="fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(.6rem,env(safe-area-inset-bottom))] lg:hidden" aria-label={t('Workspace', 'Espace')}>
