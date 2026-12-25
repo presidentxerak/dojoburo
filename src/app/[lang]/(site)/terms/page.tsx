@@ -1,9 +1,8 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { PageHead } from '@/components/site/section'
 import { Prose } from '@/components/site/prose'
-import { CONTACT_EMAIL } from '@/lib/env'
-import { tr, type Lang } from '@/lib/i18n'
-import { LEGAL } from '@/lib/legal'
+import { href, tr, type Lang } from '@/lib/i18n'
 import { meta } from '@/lib/seo'
 
 type Props = { params: Promise<{ lang: Lang }> }
@@ -22,7 +21,7 @@ export default async function Terms({ params }: Props) {
         { title: t('Your side', 'De votre côté'), body: [t('Keep your keys on a server, revoke them if they leak, and do not use the service to attack someone else. The red team is meant for your own agents.', 'Gardez vos clés sur un serveur, révoquez-les en cas de fuite, et n\'utilisez pas le service pour attaquer autrui. La red team est faite pour vos propres agents.')] },
         { title: t('Price', 'Prix'), body: [t('Prices are in euros, before tax. A subscription is paid in advance, by month or by year, and renews by itself. You stop it whenever you want from the settings: it then runs until the end of the period already paid. Deleting the workspace stops it at once, without a refund of the time left.', 'Les prix sont en euros, hors taxes. Un abonnement se paie d\'avance, au mois ou à l\'année, et se renouvelle seul. Vous l\'arrêtez quand vous voulez depuis les réglages : il court alors jusqu\'à la fin de la période déjà payée. Supprimer l\'espace l\'arrête immédiatement, sans remboursement du temps restant.')] },
         { title: t('Your data', 'Vos données'), body: [t('It belongs to you. You can delete your workspace at any time from the settings: its content is erased at once.', 'Elles vous appartiennent. Vous pouvez supprimer votre espace à tout moment depuis les réglages : son contenu est effacé immédiatement.')] },
-        { title: t('Publisher', 'Éditeur'), body: [[LEGAL.publisher, LEGAL.address, LEGAL.registration, CONTACT_EMAIL].filter(Boolean).join(' · ') || t('The identity of the publisher will be completed before the end of the beta.', 'L\'identité de l\'éditeur sera complétée avant la fin de la bêta.'), t('Hosting: Vercel Inc., 440 N Barranca Avenue #4133, Covina, CA 91723, United States.', 'Hébergement : Vercel Inc., 440 N Barranca Avenue #4133, Covina, CA 91723, États-Unis.')] },
+        { title: t('Publisher and mediation', 'Éditeur et médiation'), body: [<Link key="l" href={href(lang, '/legal')} className="link">{t('See the legal notice', 'Voir les mentions légales')}</Link>] },
       ]} />
     </>
   )

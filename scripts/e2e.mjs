@@ -20,7 +20,7 @@ const psql = (db, ...a) => execFileSync('psql', [db, '-q', '-v', 'ON_ERROR_STOP=
 psql(`${PGURL}/postgres`, '-c', 'drop database if exists dojoburo_e2e with (force)', '-c', 'create database dojoburo_e2e')
 psql(DB, '-f', 'scripts/db-stub.sql'); psql(DB, '-f', 'supabase/migrations/001_init.sql'); psql(DB, '-f', 'supabase/migrations/002_billing.sql')
 const keys = JSON.parse(execFileSync('node', ['scripts/supabase-lite.mjs', '--keys']))
-const env = { ...process.env, NEXT_DIST_DIR: '.next-e2e', NEXT_PUBLIC_SITE_URL: APP, NEXT_PUBLIC_SUPABASE_URL: LITE, NEXT_PUBLIC_AUTH_PROVIDERS: 'google,github', NEXT_PUBLIC_SUPABASE_ANON_KEY: keys.ANON, SUPABASE_SERVICE_ROLE_KEY: keys.SERVICE, API_KEY_PEPPER: 'pepper-for-tests-pepper-for-tests', VISITOR_SALT: 'salt', CRON_SECRET: CRON, STRIPE_SECRET_KEY: 'sk_test_fake', STRIPE_BILLING_WEBHOOK_SECRET: 'whsec_for_tests', STRIPE_TEST_API: PAY, STRIPE_HOOK: `${APP}/api/stripe/webhook`, THREAT_FEED_URL: `${LITE}/no-feed`, TEST_DATABASE_URL: DB, NEXT_TELEMETRY_DISABLED: '1' }
+const env = { ...process.env, NEXT_DIST_DIR: '.next-e2e', NEXT_PUBLIC_SITE_URL: APP, NEXT_PUBLIC_SUPABASE_URL: LITE, NEXT_PUBLIC_AUTH_PROVIDERS: 'google,github', NEXT_PUBLIC_SUPABASE_ANON_KEY: keys.ANON, SUPABASE_SERVICE_ROLE_KEY: keys.SERVICE, API_KEY_PEPPER: 'pepper-for-tests-pepper-for-tests', VISITOR_SALT: 'salt', CRON_SECRET: CRON, LEGAL_NAME: 'Test Publisher', LEGAL_ADDRESS: '1 Test Street', LEGAL_PHONE: '01 00 00 00 00', LEGAL_EMAIL: 'legal@example.test', LEGAL_SIRET: '000 000 000 00000', STRIPE_SECRET_KEY: 'sk_test_fake', STRIPE_BILLING_WEBHOOK_SECRET: 'whsec_for_tests', STRIPE_TEST_API: PAY, STRIPE_HOOK: `${APP}/api/stripe/webhook`, THREAT_FEED_URL: `${LITE}/no-feed`, TEST_DATABASE_URL: DB, NEXT_TELEMETRY_DISABLED: '1' }
 if (!process.argv.includes('--fast')) execFileSync('npx', ['next', 'build'], { env, stdio: ['ignore', 'ignore', 'inherit'] })
 const children = [spawn('node', ['scripts/supabase-lite.mjs'], { env, stdio: 'inherit' }), spawn('node', ['scripts/stripe-lite.mjs'], { env, stdio: 'inherit' }), spawn('node_modules/.bin/next', ['start', '-p', '4200'], { env, stdio: ['ignore', 'ignore', 'inherit'] })]
 let failed = 0, passed = 0
@@ -209,6 +209,18 @@ try {
   await p.getByRole('button', { name: 'Delete everything' }).click(); await p.waitForURL('**/welcome')
   const mine = (await state()).customers[0].id
   ok('deleting the workspace stops the subscription', planNow() === '' && (await state()).subs.filter((s) => s.customer === mine).every((s) => s.status === 'canceled'))
+
+  /* ---- the legal notice: a person can read it, a robot cannot */
+  // Demandé : « masque mes infos persos, faut que l'utilisateur clique dessus pour les rendre lisibles ».
+  const said = await p.goto(`${APP}/fr/legal`), html = await said.text()
+  ok('the page itself holds none of the details, and asks not to be indexed', !/Test Publisher|1 Test Street|01 00 00 00 00|legal@example|000 000 000/.test(html) && /name="robots" content="noindex, nofollow, noarchive/.test(html))
+  const knock = (h, method = 'POST', ua = UA) => fetch(`${APP}/api/legal`, { method, headers: { 'user-agent': ua, ...h } }).then((r) => r.status)
+  ok('a script, another site or a crawler gets nothing', (await knock({})) === 403 && (await knock({ 'x-reveal': '1', origin: 'https://evil.example' })) === 403 && (await knock({ 'x-reveal': '1', origin: APP }, 'POST', 'python-requests/2')) === 403 && (await knock({}, 'GET')) === 405)
+  await p.getByRole('button', { name: 'Afficher les informations' }).click(); await p.getByText('Test Publisher').waitFor()
+  ok('one click shows them', await p.getByRole('link', { name: 'legal@example.test' }).isVisible() && (await p.getByText('litiges@cm2c.net').count()) === 1)
+  await p.getByRole('button', { name: 'Masquer' }).click(); ok('and another hides them', (await p.getByText('Test Publisher').count()) === 0)
+  const many = []; for (let i = 0; i < 11; i++) many.push(await knock({ 'x-reveal': '1', origin: APP, 'x-real-ip': '203.0.113.77' }))
+  ok('nobody collects them in a loop', many[0] === 200 && many.at(-1) === 429, many)
 
   /* ---- the shield */
   const from = (path, ip) => fetch(`${APP}${path}`, { headers: { 'x-real-ip': ip, accept: 'text/html', 'user-agent': UA } }).then((r) => r.status)

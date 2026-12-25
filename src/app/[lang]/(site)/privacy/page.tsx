@@ -1,9 +1,9 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { PageHead } from '@/components/site/section'
 import { Prose } from '@/components/site/prose'
 import { CONTACT_EMAIL } from '@/lib/env'
-import { tr, type Lang } from '@/lib/i18n'
-import { LEGAL } from '@/lib/legal'
+import { href, tr, type Lang } from '@/lib/i18n'
 import { meta } from '@/lib/seo'
 
 type Props = { params: Promise<{ lang: Lang }> }
@@ -22,7 +22,7 @@ export default async function Privacy({ params }: Props) {
         { title: t('How long', 'Combien de temps'), body: [t('Traces: 7, 30, 90 or 365 days depending on the plan. Audit log: 400 days. Everything else: until you delete the workspace, which erases all of its data at once.', 'Les traces : 7, 30, 90 ou 365 jours selon la formule. Le journal d\'audit : 400 jours. Le reste : jusqu\'à la suppression de l\'espace, qui efface d\'un coup toutes ses données.')] },
         { title: t('Who processes it', 'Qui les traite'), body: [t('Our hosting providers: Vercel for the application, Supabase for the accounts and the database, Stripe for the payments. We never see your card. We do not sell data and we do not use the content of your agents to train a model.', 'Nos hébergeurs : Vercel pour l\'application, Supabase pour les comptes et la base de données, Stripe pour les paiements. Nous ne voyons jamais votre carte. Nous ne vendons pas de données et n\'utilisons pas le contenu de vos agents pour entraîner un modèle.')] },
         { title: 'Cookies', body: [t('Only necessary ones: your session, your workspace and your language. This is why there is no consent banner.', 'Uniquement les cookies nécessaires : votre session, votre espace et votre langue. C\'est pourquoi il n\'y a pas de bandeau de consentement.')] },
-        { title: t('Your rights', 'Vos droits'), body: [t('You can ask to see, correct, export or erase your data, and object to its processing. You may also contact your data protection authority, the CNIL in France.', 'Vous pouvez demander à consulter, corriger, exporter ou effacer vos données, et vous opposer à leur traitement. Vous pouvez aussi saisir votre autorité de protection des données, la CNIL en France.'), CONTACT_EMAIL ? `Contact : ${CONTACT_EMAIL}` : '', [LEGAL.publisher, LEGAL.address, LEGAL.registration].filter(Boolean).join(' · ')].filter(Boolean) },
+        { title: t('Your rights', 'Vos droits'), body: [t('You can ask to see, correct, export or erase your data, and object to its processing. You may also contact your data protection authority, the CNIL in France.', 'Vous pouvez demander à consulter, corriger, exporter ou effacer vos données, et vous opposer à leur traitement. Vous pouvez aussi saisir votre autorité de protection des données, la CNIL en France.'), CONTACT_EMAIL ? `Contact : ${CONTACT_EMAIL}` : '', <Link key="l" href={href(lang, '/legal')} className="link">{t('Who is responsible for your data: see the legal notice', 'Responsable du traitement : voir les mentions légales')}</Link>].filter(Boolean) },
       ]} />
     </>
   )
