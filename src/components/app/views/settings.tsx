@@ -2,7 +2,7 @@
 import Link from 'next/link'
 import { KeyRound, Plus, ShieldCheck, Trash2, UserPlus } from 'lucide-react'
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
-import { confirmFactor, removeFactor, setPassword, signOutEverywhere, startFactor } from '@/app/actions/account'
+import { removeFactor, setPassword, signOutEverywhere, startFactor } from '@/app/actions/account'
 import { cancelInvite, createKey, deleteWorkspace, getSettings, invite, renameWorkspace, revokeKey, setMember, type SettingsData } from '@/app/actions/workspace'
 import { CopyButton } from '@/components/ui/code'
 import { InstallButton } from '@/components/ui/install-button'
@@ -14,6 +14,8 @@ import type { Role } from '@/lib/workspace/types'
 import { useWorkspace } from '../context'
 import { ago, useNow } from '../format'
 import { Title } from '../shell'
+import { FactorForm, type Factor } from '../second-factor'
+import { AccountLesson } from '../tutorial'
 import { Field, Modal } from '../ui'
 import { PlanPanel } from './plan'
 
@@ -25,7 +27,7 @@ export function SettingsView() {
   const w = useWorkspace()
   const { t, lang } = w
   if (w.mode === 'demo') return (
-    <><Title>{t('Settings', 'Réglages')}</Title><section className="card flex flex-col items-center p-8 text-center sm:p-12"><Sprite id="haru" size={96} /><h2 className="mt-5 text-3xl">{t('Your keys, your team, your rules', 'Vos clés, votre équipe, vos règles')}</h2><p className="mt-3 max-w-lg text-soft">{t('In a real workspace, this is where you create API keys, invite your team, turn on the second factor and read the audit log.', 'Dans un vrai espace, c\'est ici que vous créez les clés API, invitez votre équipe, activez le second facteur et lisez le journal d\'audit.')}</p><Link href={href(lang, '/login')} className="btn btn-primary mt-7">{t('Create my workspace', 'Créer mon espace')}</Link><div className="mt-7 lg:hidden"><LangSwitch lang={lang} /><InstallButton lang={lang} /></div></section></>
+    <><Title>{t('Settings', 'Réglages')}</Title><section className="card flex flex-col items-center p-8 text-center sm:p-12"><Sprite id="haru" size={96} /><h2 className="mt-5 text-3xl">{t('Your keys, your team, your rules', 'Vos clés, votre équipe, vos règles')}</h2><p className="mt-3 max-w-lg text-soft">{t('In a real workspace, this is where you create API keys, invite your team, turn on the second factor and read the audit log.', 'Dans un vrai espace, c\'est ici que vous créez les clés API, invitez votre équipe, activez la double authentification et lisez le journal d\'audit.')}</p><Link href={href(lang, '/login')} className="btn btn-primary mt-7">{t('Create my workspace', 'Créer mon espace')}</Link><div className="mt-3"><AccountLesson /></div><div className="mt-7 lg:hidden"><LangSwitch lang={lang} /><InstallButton lang={lang} /></div></section></>
   )
   return <LiveSettings />
 }
@@ -37,7 +39,7 @@ function LiveSettings() {
   const [data, setData] = useState<SettingsData | null>(null)
   const [failed, setFailed] = useState(false)
   const [fresh, setFresh] = useState<{ key?: string; link?: string } | null>(null)
-  const [factor, setFactor] = useState<{ id: string; qr: string; secret: string } | null>(null)
+  const [factor, setFactor] = useState<Factor | null>(null)
   const [erase, setErase] = useState(false)
   const load = useCallback(async () => { try { const r = await getSettings(); if (r.ok) setData(r.data); else setFailed(true) } catch { setFailed(true) } }, [])
   // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -58,8 +60,8 @@ function LiveSettings() {
         )}
         <Panel id="account" title={t('Your account', 'Votre compte')} lead={t('Protected by the database, not only by the screen.', 'Protégé par la base de données, pas seulement par l\'écran.')}>
           <div className="grid gap-6 lg:grid-cols-2">
-            <div className="rounded-3xl bg-canvas p-5"><h3 className="flex items-center gap-2 text-lg"><ShieldCheck size={20} className={data.factors.length ? 'text-ok' : 'text-warn'} />{t('Second factor', 'Second facteur')}</h3><p className="mt-1 text-soft">{data.factors.length ? t('On. A code is asked at each sign-in.', 'Activé. Un code est demandé à chaque connexion.') : t('Off. Add an authenticator app: a stolen password will not be enough.', 'Désactivé. Ajoutez une application d\'authentification : un mot de passe volé ne suffira plus.')}</p>
-              {data.factors.length ? <button type="button" className="btn btn-ghost btn-sm mt-3 -ml-3" onClick={async () => { if ((await run(removeFactor(data.factors[0].id), t('Second factor removed.', 'Second facteur retiré.'))) !== null) void load() }}>{t('Turn off', 'Désactiver')}</button> : <button type="button" className="btn btn-primary btn-sm mt-4" onClick={async () => { const r = await run(startFactor()); if (r) setFactor(r) }}>{t('Turn on', 'Activer')}</button>}</div>
+            <div className="rounded-3xl bg-canvas p-5"><h3 className="flex items-center gap-2 text-lg"><ShieldCheck size={20} className={data.factors.length ? 'text-ok' : 'text-warn'} />{t('Second factor', 'Double authentification')}</h3><p className="mt-1 text-soft">{data.factors.length ? t('On. A code is asked at each sign-in.', 'Activé. Un code est demandé à chaque connexion.') : t('Off. Add an authenticator app: a stolen password will not be enough.', 'Désactivé. Ajoutez une application d\'authentification : un mot de passe volé ne suffira plus.')}</p>
+              {data.factors.length ? <button type="button" className="btn btn-ghost btn-sm mt-3 -ml-3" onClick={async () => { if ((await run(removeFactor(data.factors[0].id), t('Second factor removed.', 'Double authentification désactivée.'))) !== null) { w.reload(); void load() } }}>{t('Turn off', 'Désactiver')}</button> : <div className="mt-4 flex flex-wrap gap-2"><button type="button" className="btn btn-primary btn-sm" onClick={async () => { const r = await run(startFactor()); if (r) setFactor(r) }}>{t('Turn on', 'Activer')}</button><AccountLesson onDone={() => void load()} /></div>}</div>
             <form className="rounded-3xl bg-canvas p-5" onSubmit={form(async (f, el) => { if ((await run(setPassword(String(f.get('password'))), t('Password saved.', 'Mot de passe enregistré.'))) !== null) el.reset() })}><Field id="pw" label={t('Password (optional)', 'Mot de passe (facultatif)')} hint={t('Twelve characters or more. The email link always works.', 'Douze caractères ou plus. Le lien par e-mail fonctionne toujours.')}><input id="pw" name="password" type="password" minLength={12} maxLength={200} required autoComplete="new-password" className="field !bg-white" /></Field><div className="mt-3 flex flex-wrap gap-2"><button type="submit" className="btn btn-quiet btn-sm">{t('Save', 'Enregistrer')}</button><button type="button" className="btn btn-ghost btn-sm" onClick={() => run(signOutEverywhere(), t('Your other sessions are closed.', 'Vos autres sessions sont fermées.'))}>{t('Close my other sessions', 'Fermer mes autres sessions')}</button></div></form>
           </div>
         </Panel>
@@ -85,13 +87,8 @@ function LiveSettings() {
         <p className="mt-4 flex items-center gap-2 rounded-2xl bg-brand-soft p-2 pl-4"><code className="code min-w-0 flex-1 select-all break-all">{fresh?.key ?? fresh?.link}</code><CopyButton text={fresh?.key ?? fresh?.link ?? ''} lang={lang} className="bg-white" /></p>
         <div className="mt-6 flex justify-end"><button type="button" className="btn btn-primary" onClick={() => setFresh(null)}>{t('Done', 'C\'est fait')}</button></div>
       </Modal>
-      <Modal open={!!factor} onClose={() => setFactor(null)} lang={lang} title={t('Scan, then type the code', 'Scannez, puis tapez le code')}>
-        {factor && <form onSubmit={form(async (f) => { if ((await run(confirmFactor(factor.id, String(f.get('code')).replace(/\s/g, '')), t('Second factor on.', 'Second facteur activé.'))) !== null) { setFactor(null); void load() } })}>
-          <div className="flex flex-col items-center gap-4">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={factor.qr} alt={t('Code to scan with your authenticator app', 'Code à scanner avec votre application d\'authentification')} width={200} height={200} className="rounded-3xl bg-white p-3 shadow-card" /><p className="text-center text-sm text-soft">{t('Cannot scan it? Type this key:', 'Impossible de scanner ? Tapez cette clé :')} <code className="code select-all break-all font-semibold">{factor.secret}</code></p></div>
-          <div className="mt-5"><Field id="totp" label={t('Six-digit code', 'Code à six chiffres')}><input id="totp" name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,7}" maxLength={7} required className="field num text-center !text-2xl tracking-[.3em]" /></Field></div>
-          <button type="submit" className="btn btn-primary mt-5 w-full">{t('Turn on', 'Activer')}</button></form>}
+      <Modal open={!!factor} onClose={() => setFactor(null)} lang={lang} title={t('Scan, then type the code', 'Scannez, puis tapez le code')} wide>
+        {factor && <FactorForm factor={factor} onDone={() => { w.toast(t('Second factor on.', 'Double authentification activée.')); setFactor(null); w.reload(); void load() }} />}
       </Modal>
       <Modal open={erase} onClose={() => setErase(false)} lang={lang} title={t('Delete this workspace?', 'Supprimer cet espace ?')}>
         <form onSubmit={form(async (f) => { if ((await run(deleteWorkspace(String(f.get('confirm'))))) !== null) location.assign(href(lang, '/dashboard')) })}><p className="text-lg text-soft">{t('Agents, traces, keys, alerts: everything is erased at once, and cannot be recovered.', 'Agents, traces, clés, alertes : tout est effacé d\'un coup et ne peut pas être récupéré.')}</p><div className="mt-5"><Field id="confirm" label={t(`Type ${snap.workspace.name} to confirm`, `Tapez ${snap.workspace.name} pour confirmer`)}><input id="confirm" name="confirm" required autoComplete="off" className="field" /></Field></div><div className="mt-6 flex justify-end gap-3"><button type="button" className="btn btn-ghost" onClick={() => setErase(false)}>{t('Cancel', 'Annuler')}</button><button type="submit" className="btn btn-risk">{t('Delete everything', 'Tout supprimer')}</button></div></form>

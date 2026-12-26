@@ -68,7 +68,7 @@ export function Modal({ open, onClose, title, children, lang, wide = false }: { 
         <dialog ref={ref} aria-labelledby={id} onCancel={(e) => { e.preventDefault(); onClose() }} onMouseDown={(e) => { if (e.target === ref.current) onClose() }} className="m-0 h-dvh max-h-none w-screen max-w-none overflow-hidden bg-transparent backdrop:bg-ink/30 backdrop:backdrop-blur-[3px]">
           <div className="pointer-events-none flex h-full items-end justify-center sm:items-center sm:p-6">
             <m.div initial={{ y: 60, opacity: 0, scale: 0.98 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: 60, opacity: 0 }} transition={{ type: 'spring', stiffness: 360, damping: 34 }}
-              className={`pointer-events-auto flex max-h-[92dvh] w-full flex-col rounded-t-[32px] bg-white shadow-pop sm:rounded-[32px] ${wide ? 'sm:max-w-3xl' : 'sm:max-w-xl'}`}>
+              className={`pointer-events-auto flex max-h-[92dvh] w-full flex-col rounded-t-[32px] bg-white text-left shadow-pop sm:rounded-[32px] ${wide ? 'sm:max-w-3xl' : 'sm:max-w-xl'}`}>
               <header className="flex items-start justify-between gap-4 px-6 pb-3 pt-6 sm:px-8"><h2 id={id} className="text-2xl sm:text-3xl">{title}</h2><button type="button" onClick={onClose} aria-label={lang === 'fr' ? 'Fermer' : 'Close'} className="grid size-11 shrink-0 place-items-center rounded-full bg-sunken transition-transform active:scale-90"><X size={20} /></button></header>
               <div className="overflow-y-auto overscroll-contain px-6 pb-[max(1.75rem,env(safe-area-inset-bottom))] pt-2 sm:px-8">{children}</div>
             </m.div>

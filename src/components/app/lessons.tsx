@@ -1,6 +1,6 @@
 'use client'
 import { AnimatePresence, m, useReducedMotion } from 'framer-motion'
-import { ArrowLeft, ArrowRight, Bot, Check, Database, Mail, MessageSquare, Play, Search, Send, ShieldCheck, Trash2, X, type LucideIcon } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Bot, Check, Database, LayoutDashboard, LockKeyhole, Mail, MessageSquare, Play, Search, Send, ShieldCheck, Trash2, X, type LucideIcon } from 'lucide-react'
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
 import { Sprite } from '@/components/ui/sprite'
 import { SHORT } from '@/content/labels'
@@ -8,6 +8,7 @@ import { disguise, evaluate, fingerprint, runRedTeam, type Action, type ActivePa
 import raw from '@/generated/packs.json'
 import { useWorkspace } from './context'
 import { usd } from './format'
+import { RealFactor, Scan, TypeCode } from './second-factor'
 import type { Course } from './tutorial'
 import { Dial, Ring, Segmented, Switch } from './ui'
 
@@ -55,7 +56,7 @@ const Spot = ({ children }: { children: ReactNode }) => <span className="grid si
 const Quote = ({ children }: { children: ReactNode }) => <p className="code mb-4 min-h-16 break-words rounded-2xl bg-canvas px-4 py-3 text-soft">{children}</p>
 
 type StepProps = { done: () => void }
-type Lesson = { title: string; text: string; Body: (p: StepProps) => ReactNode }
+type Lesson = { title: string; text: string; Body: (p: StepProps) => ReactNode; real?: boolean }
 
 /* ---------------------------------------------------------------- agents */
 function Identity({ done }: StepProps) {
@@ -235,13 +236,30 @@ function Kill({ done }: StepProps) {
   )
 }
 
+/* --------------------------------------------------------------- account */
+function Stolen({ done }: StepProps) {
+  const { t } = useWorkspace()
+  const { shot, busy, fire, land, clear } = useShot()
+  const [two, setTwo] = useState(false)
+  return (
+    <><Lane from={<Sprite id="rio" size={56} />} to={<Spot><LayoutDashboard size={26} /></Spot>} icon={LockKeyhole} shot={shot} land={land} guarded={two} />
+      <div className="flex flex-wrap items-center gap-4 rounded-2xl bg-canvas p-4"><button type="button" disabled={busy} onClick={() => { fire(null, !two, two ? t('Right password, but no phone.', 'Bon mot de passe, mais pas de téléphone.') : t('Rio is in your account.', 'Rio est dans votre compte.')); if (two) done() }} className="btn btn-primary"><Play size={17} />{t('Try the stolen password', 'Essayer le mot de passe volé')}</button>
+        <span className="ml-auto flex items-center gap-3 font-semibold">{t('Two-factor', 'Double authentification')}<Switch on={two} disabled={busy} label={t('Two-factor', 'Double authentification')} onChange={(v) => { setTwo(v); clear() }} /></span></div></>
+  )
+}
+
 /* ---------------------------------------------------------------- player */
 export default function Lessons({ course, onDone }: { course: Course; onDone: () => void }) {
-  const { t } = useWorkspace()
+  const { t, mode } = useWorkspace()
   const [at, setAt] = useState(0)
   const [ok, setOk] = useState<number[]>([])
   const heading = useRef<HTMLHeadingElement>(null), top = useRef<HTMLDivElement>(null)
-  const lessons: Record<Course, { end: string; steps: Lesson[] }> = {
+  const lessons: Record<Course, { end: string; later?: string; steps: Lesson[] }> = {
+    account: { end: t('Done', 'C\'est fait'), later: mode === 'live' ? t('Later', 'Plus tard') : undefined, steps: [
+      { title: t('One lock is not enough', 'Un seul verrou ne suffit pas'), text: t('Rio stole your password. Let him try, then switch the second lock on.', 'Rio a volé votre mot de passe. Laissez-le essayer, puis allumez le second verrou.'), Body: Stolen },
+      { title: t('Your phone learns the secret', 'Votre téléphone apprend le secret'), text: t('An authenticator app reads a code, once.', 'Une application d\'authentification lit un code, une seule fois.'), Body: Scan },
+      { title: t('It gives you six digits', 'Il vous donne six chiffres'), text: t('Copy them here, as you will at each sign-in.', 'Recopiez-les ici, comme à chaque connexion.'), Body: TypeCode },
+      ...(mode === 'live' ? [{ title: t('Your turn', 'À vous'), text: t('This time it is for real. It takes one minute.', 'Cette fois, c\'est pour de vrai. Une minute suffit.'), Body: RealFactor, real: true }] : [])] },
     agents: { end: t('Create my agent', 'Créer mon agent'), steps: [
       { title: t('Who is it?', 'Qui est-il ?'), text: t('Choose a face and type a name. The identifier follows.', 'Choisissez un visage et tapez un nom. L\'identifiant suit.'), Body: Identity },
       { title: t('What may it touch?', 'Que peut-il toucher ?'), text: t('Call an allowed tool, then one that is not. Change the switches.', 'Appelez un outil autorisé, puis un autre qui ne l\'est pas. Changez les interrupteurs.'), Body: Tools },
@@ -258,7 +276,7 @@ export default function Lessons({ course, onDone }: { course: Course; onDone: ()
       { title: t('It remembers', 'Il se souvient'), text: t('No written rule here, only the memory. Send variants until it blocks.', 'Aucune règle écrite ici, seulement la mémoire. Envoyez des variantes jusqu\'au blocage.'), Body: Memory },
       { title: t('Stop everything', 'Tout arrêter'), text: t('One switch, all the agents. This one is for practice.', 'Un interrupteur, tous les agents. Celui-ci est un exercice.'), Body: Kill }] },
   }
-  const { steps, end } = lessons[course]
+  const { steps, end, later } = lessons[course]
   const step = steps[at], last = at === steps.length - 1, ready = ok.includes(at)
   const move = (n: number) => { setAt(n); setTimeout(() => { top.current?.scrollIntoView({ block: 'end' }); heading.current?.focus({ preventScroll: true }) }, 160) }
   const [marks] = useState(() => steps.map((_, i) => () => setOk((l) => (l.includes(i) ? l : [...l, i]))))
@@ -272,10 +290,10 @@ export default function Lessons({ course, onDone }: { course: Course; onDone: ()
           <step.Body done={marks[at]} />
         </m.section>
       </AnimatePresence>
-      <p className="mt-6 flex items-center gap-2 text-sm text-faint"><Bot size={16} />{t('Practice only: your workspace does not change.', 'Exercice : votre espace ne change pas.')}</p>
+      {!step.real && <p className="mt-6 flex items-center gap-2 text-sm text-faint"><Bot size={16} />{course === 'account' ? t('Practice only: your account does not change.', 'Exercice : votre compte ne change pas.') : t('Practice only: your workspace does not change.', 'Exercice : votre espace ne change pas.')}</p>}
       <div className="sticky -bottom-7 z-10 -mx-2 -mb-7 mt-2 flex items-center justify-between gap-3 bg-white px-2 pb-7 pt-3">
         {at > 0 ? <button type="button" onClick={() => move(at - 1)} className="btn btn-ghost"><ArrowLeft size={18} />{t('Back', 'Retour')}</button> : <span />}
-        <m.button type="button" animate={{ scale: ready ? [1, 1.06, 1] : 1 }} onClick={() => (last ? onDone() : move(at + 1))} className={`btn ${ready ? 'btn-primary' : 'btn-quiet'}`}>{last ? end : t('Next', 'Suivant')}<ArrowRight size={18} /></m.button>
+        <m.button type="button" animate={{ scale: ready ? [1, 1.06, 1] : 1 }} onClick={() => (last ? onDone() : move(at + 1))} className={`btn ${ready ? 'btn-primary' : 'btn-quiet'}`}>{last ? (ready ? end : later ?? end) : t('Next', 'Suivant')}<ArrowRight size={18} /></m.button>
       </div>
     </div>
   )

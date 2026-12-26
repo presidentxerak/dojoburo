@@ -15,6 +15,7 @@ import { useWorkspace } from '../context'
 import { compact, int, usd, useNow } from '../format'
 import { Title } from '../shell'
 import { refused, Step } from '../trace'
+import { AccountGuide } from '../tutorial'
 import { Count, Ring, Segmented } from '../ui'
 
 const Chart = dynamic(() => import('../chart'), { ssr: false, loading: () => <div className="skeleton h-full" /> })
@@ -52,6 +53,7 @@ export function Overview() {
     <>
       <Title lead={snap.agents.length ? t('What your agents asked for, and what the guard answered.', 'Ce que vos agents ont demandé, et ce que le garde a répondu.') : undefined}>{snap.agents.length ? t('Today at the dojo', 'Aujourd\'hui au dojo') : t('Welcome to the dojo', 'Bienvenue au dojo')}</Title>
 
+      {w.mode === 'live' && <AccountGuide />}
       {next && w.mode === 'live' && (
         <section className="card mb-6 flex flex-col gap-6 p-6 sm:flex-row sm:items-center sm:p-8" aria-label={t('First steps', 'Premiers pas')}>
           <Sprite id="haru" size={88} />
