@@ -24,6 +24,8 @@ export interface Point { bucket: string; requests: number; stopped: number; flag
 export type Range = 1 | 24 | 168
 
 export interface Snapshot {
+  /** Who is looking. Absent in the demo, where nobody has an account. */
+  account?: { id: string; secured: boolean }
   workspace: { id: string; name: string; plan: PlanId; kill_switch: boolean; auto_immunity: boolean }
   role: Role
   workspaces: { id: string; name: string }[]

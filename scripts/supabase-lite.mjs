@@ -119,7 +119,7 @@ async function auth(req, url, body, claims) {
   if (!claims?.sub) return bad(401, 'no_authorization')
   if (path === '/user') { if (req.method === 'PUT' && body.password) await pool.query('update auth.users set encrypted_password = $2 where id = $1', [claims.sub, createHash('sha256').update(body.password).digest('hex')]); const u = await userOf(claims.sub); return u ? { status: 200, body: u } : bad(403, 'user_not_found') }
   if (path === '/logout') return { status: 204, body: null }
-  if (path === '/factors') { const secret = randomBytes(10).toString('hex'); const { rows: [f] } = await pool.query("insert into auth.mfa_factors (user_id, status, secret, friendly_name) values ($1, 'unverified', $2, $3) returning id", [claims.sub, secret, body.friendly_name]); return { status: 200, body: { id: f.id, type: 'totp', totp: { qr_code: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><rect width="9" height="9"/></svg>', secret, uri: '' } } } }
+  if (path === '/factors') { const secret = randomBytes(10).toString('hex'); const { rows: [f] } = await pool.query("insert into auth.mfa_factors (user_id, status, secret, friendly_name) values ($1, 'unverified', $2, $3) returning id", [claims.sub, secret, body.friendly_name]); return { status: 200, body: { id: f.id, type: 'totp', totp: { qr_code: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><rect width="9" height="9"/></svg>', secret, uri: `otpauth://totp/Dojoburo:test?secret=${secret}&issuer=Dojoburo` } } } }
   const m = path.match(/^\/factors\/([\w-]+)(?:\/(challenge|verify))?$/)
   if (m) {
     const { rows: [f] } = await pool.query('select * from auth.mfa_factors where id = $1 and user_id = $2', [m[1], claims.sub]); if (!f) return bad(404, 'mfa_factor_not_found')

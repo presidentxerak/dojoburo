@@ -85,12 +85,12 @@ export async function setPassword(pass: string): Promise<Result> {
   const { error } = await (await userClient()).auth.updateUser({ password: pass })
   return error ? no(error.code === 'weak_password' ? 'weak_password' : error.code === 'same_password' ? 'same_password' : 'failed') : { ok: true, data: undefined }
 }
-export async function startFactor(): Promise<Result<{ id: string; qr: string; secret: string }>> {
+export async function startFactor(): Promise<Result<{ id: string; qr: string; secret: string; uri: string }>> {
   const db = await userClient()
   const { data: list } = await db.auth.mfa.listFactors()
   for (const f of list?.all ?? []) if (f.status === 'unverified') await db.auth.mfa.unenroll({ factorId: f.id })
   const { data, error } = await db.auth.mfa.enroll({ factorType: 'totp', friendlyName: `Dojoburo ${new Date().toISOString().slice(0, 16)}` })
-  return error ? no('failed') : { ok: true, data: { id: data.id, qr: data.totp.qr_code, secret: data.totp.secret } }
+  return error ? no('failed') : { ok: true, data: { id: data.id, qr: data.totp.qr_code, secret: data.totp.secret, uri: data.totp.uri } }
 }
 export async function confirmFactor(id: string, code: string): Promise<Result> {
   if (!/^\d{6}$/.test(String(code))) return no('wrong_code')

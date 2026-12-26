@@ -6,7 +6,7 @@ import { userClient } from '../supabase/server'
 import type { Agent, Alert, Drill, Memory, Point, Range, Role, Rule, Snapshot, ThreatPack, Trace } from './types'
 
 export const WS_COOKIE = 'ws'
-export interface Session { db: SupabaseClient; user: { id: string; email: string }; workspace: { id: string; name: string }; role: Role; workspaces: { id: string; name: string }[] }
+export interface Session { db: SupabaseClient; user: { id: string; email: string; secured: boolean }; workspace: { id: string; name: string }; role: Role; workspaces: { id: string; name: string }[] }
 
 /** Who is asking, and in which workspace. Null: signed out. "none": no workspace yet. "mfa": second factor missing. */
 export const session = cache(async (): Promise<Session | 'none' | 'mfa' | null> => {
@@ -20,7 +20,7 @@ export const session = cache(async (): Promise<Session | 'none' | 'mfa' | null> 
   if (!list.length) return 'none'
   const wanted = (await cookies()).get(WS_COOKIE)?.value
   const m = list.find((r) => r.workspaces.id === wanted) ?? list[0]
-  return { db, user: { id: data.user.id, email: data.user.email ?? '' }, workspace: m.workspaces, role: m.role, workspaces: list.map((r) => r.workspaces) }
+  return { db, user: { id: data.user.id, email: data.user.email ?? '', secured: aal?.nextLevel === 'aal2' }, workspace: m.workspaces, role: m.role, workspaces: list.map((r) => r.workspaces) }
 })
 
 const AGENT = 'id, slug, name, character, purpose, model, allowed_tools, max_tokens_per_run, max_cost_per_run_usd, max_steps_per_run, max_cost_per_day_usd, kill_webhook_url, status, paused_reason, paused_at, score, score_at, created_at'
@@ -53,6 +53,7 @@ export async function loadSnapshot(s: Session, range: Range = 24): Promise<Snaps
   if (failed?.error) throw new Error(failed.error.message)
   const day = new Map(((daily.data ?? []) as { agent_id: string }[]).map((d) => [d.agent_id, d as unknown as Agent['today']]))
   return {
+    account: { id: s.user.id, secured: s.user.secured },
     workspace: w.data as Snapshot['workspace'], role: s.role, workspaces: s.workspaces,
     agents: ((agents.data ?? []) as unknown as Agent[]).map((a) => { const d = day.get(a.id); return { ...a, max_cost_per_run_usd: a.max_cost_per_run_usd === null ? null : num(a.max_cost_per_run_usd), max_cost_per_day_usd: a.max_cost_per_day_usd === null ? null : num(a.max_cost_per_day_usd), today: { requests: num(d?.requests), stopped: num(d?.stopped), tokens: num(d?.tokens), cost_usd: num(d?.cost_usd) } } }),
     packs: (packs.data ?? []) as unknown as ThreatPack[], rules: (rules.data ?? []) as Rule[],
